@@ -2,7 +2,7 @@
 
 All notable changes. Design decisions behind each one are numbered in [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md).
 
-## Unreleased
+## 0.18.0 (2026-12-19)
 
 - **Prices you type in no longer stay forever.** After a day a price shows as "~35 ex" with its age, and after three days the slot asks you to look it up again. A price also goes when the slot needs other mods than the ones you searched for. If it's still right, press Enter in the field. Prices typed before this version ask once.
 - **"Search similar" in the price check finds comparable items.** It now asks for at least 90% of your item's DPS or defences, its total resistance and the mods that set the price, instead of most of its mods at any level. Items below level 60 are compared with ones you can wear about as early. Corrupted items are left out unless yours is corrupted. Minor mods are in the search, unticked, so one click adds them. Bare bases search for the same base and item level.
