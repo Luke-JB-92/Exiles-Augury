@@ -334,7 +334,7 @@ function EquipPanel({ s, cur, pick }: { s: ViewState; cur: string; pick: (slot: 
             {onTarget(d) && <em className="k ok" />}
             {miss && <span className="miss">{miss}</span>}
             {d.price && (
-              <span className="price">
+              <span className={d.price.how === "buy" && d.price.seen?.age === "aging" ? "price aging" : "price"}>
                 <Mark how={d.price.how} />
                 <b>{d.price.text}</b>
               </span>

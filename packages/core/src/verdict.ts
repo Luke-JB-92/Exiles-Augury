@@ -1,7 +1,7 @@
 import type { Build, Item, PriceIndex, Thresholds } from "./types.js";
 import { judgeCharm, judgeFlask, type FlaskBase } from "./flask.js";
 import { DEFAULT_THRESHOLDS } from "./types.js";
-import { STAT_LABEL, isSceptre, itemContributions, makeMod, modContributions, sameStat, type StatKey } from "./mods.js";
+import { FLAT_DEF, LOCAL_DEF, STAT_LABEL, isSceptre, itemContributions, makeMod, modContributions, sameStat, type StatKey } from "./mods.js";
 import { modWeight, formatEx } from "./rank.js";
 import { slotsForItem } from "./trade.js";
 import { explicitMods } from "./itemText.js";
@@ -521,8 +521,6 @@ function levelDamage(n: number, ctx: VerdictContext): { r: number; skill: string
 /** A full roll of a weight-1 rule mod, on itemValue's scale (a top life roll is worth about 18). */
 const RULE_UNIT = 6;
 const WEAPON_LOCAL = [/^adds # to # (physical|fire|cold|lightning|chaos) damage$/, /^#% increased physical damage$/, /^#% increased attack speed$/, /^#% to critical hit chance$/, /^#% increased critical hit chance$/, /^#% to critical damage bonus$/];
-const FLAT_DEF = /^# to (armour|evasion rating|maximum energy shield)$/;
-const LOCAL_DEF = /^#% increased (armour|evasion rating|energy shield|maximum energy shield|armour and evasion|armour and energy shield|evasion and energy shield|armour, evasion and energy shield)$/;
 const ATTACK_GEAR = [/^adds # to # (physical|fire|cold|lightning|chaos) damage to attacks$/, /^#% increased attack speed$/, /^#% increased critical hit chance( for attacks)?$/, /^#% increased critical damage bonus( for attack damage)?$/];
 const SPELL_POWER = /^#% (increased spell damage|increased cast speed|more spell damage)$/;
 

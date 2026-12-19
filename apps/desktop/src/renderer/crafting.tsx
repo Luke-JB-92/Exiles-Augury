@@ -136,7 +136,7 @@ function PriceCheck({ c }: { c: CraftView }) {
         <div className="r">
           <div>
             <h3>Worth now</h3>
-            <p>{unique ? (now.live ? "Live from poe.ninja" : "No price on poe.ninja yet") : `${c.item.rarity === "Normal" ? "Bases" : `${c.item.rarity}s`} have no public price feed. Look up ${c.item.itemClass?.toLowerCase() ?? "items"} with these mods.`}</p>
+            <p>{unique ? (now.live ? "Live from poe.ninja" : "No price on poe.ninja yet") : `${c.item.rarity === "Normal" ? "Bases" : `${c.item.rarity}s`} have no public price feed. Look up ${c.item.itemClass?.toLowerCase() ?? "items"} about as good or better. The cheapest ones show what it can sell for.`}</p>
           </div>
           {now.live ? <strong>{now.live}</strong> : now.key && <PriceInput after label="you saw" k={now.key} seen={now.seen} />}
           {search("Search similar", now.url)}

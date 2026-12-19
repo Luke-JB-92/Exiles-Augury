@@ -37,6 +37,10 @@ export function makeMod(rawText: string, kind: ModKind): Mod {
   return roll === undefined ? { text, kind, template, values } : { text, kind, template, values, roll };
 }
 
+/** Lower-case templates an armour piece's own defence numbers already contain. */
+export const FLAT_DEF = /^# to (armour|evasion rating|maximum energy shield)$/;
+export const LOCAL_DEF = /^#% increased (armour|evasion rating|energy shield|maximum energy shield|armour and evasion|armour and energy shield|evasion and energy shield|armour, evasion and energy shield)$/;
+
 export type StatKey =
   | "fireRes"
   | "coldRes"

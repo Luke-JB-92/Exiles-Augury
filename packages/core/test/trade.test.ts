@@ -33,16 +33,49 @@ describe("trade searches", () => {
     expect(filter("Adds 1 to 1 Cold Damage").min).toBeUndefined();
   });
 
-  it("similar items: the weapon's category, without its downsides", () => {
-    const bow = parseItemText(
-      ["Item Class: Bows", "Rarity: Rare", "Doom Song", "Cultist Bow", "--------", "Item Level: 50", "--------", "68% increased Physical Damage", "Adds 10 to 20 Cold Damage", "15% reduced Attribute Requirements", "+30 to Accuracy Rating"].join("\n"),
-      { resolveBase },
-    )!;
-    const q = query(similarItemUrl(bow, { league: "Standard", slot: "Weapon 1", category: tradeCategory(bow.baseType) }, tradeStats));
-    expect(q.filters.type_filters.filters.category.option).toBe("weapon.bow");
-    expect(q.type).toBeUndefined();
-    expect(q.stats[0]).toMatchObject({ type: "count", value: { min: 2 } });
-    expect(q.stats[0].filters.map((f: { id: string }) => f.id)).not.toContain(tradeStats["#% increased Attribute Requirements"].explicit);
+  const similar = (lines: string[], slot?: string) => {
+    const item = parseItemText(lines.join("\n"), { resolveBase })!;
+    return query(similarItemUrl(item, { league: "Standard", slot, category: tradeCategory(item.baseType), baseType: item.baseType }, tradeStats));
+  };
+
+  // Lukas's bow, 19 Dec 2026: the search used to ask for any bow with 3 of its 4 mods.
+  it("price check of a weapon: DPS at 20% quality, early level, not corrupted; minor mods unticked", () => {
+    const q = similar(
+      ["Item Class: Bows", "Rarity: Rare", "Dragon Rain", "Cultist Bow", "--------", "Physical Damage: 49-81 (augmented)", "Cold Damage: 23-40 (augmented)", "Chaos Damage: 7-19", "Critical Hit Chance: 6.50%", "Attacks per Second: 1.20", "--------", "Requires: Level 33, 51 (augmented) Dex", "--------", "Item Level: 45", "--------", "Adds 6 to 10 Cold Damage (rune)", "--------", "Adds 17 to 30 Cold Damage", "68% increased Physical Damage", "Adds 7 to 11 Physical Damage", "15% reduced Attribute Requirements", "Leeches 6.53% of Physical Damage as Life"],
+      "Weapon 1",
+    );
+    expect(q.filters.type_filters.filters).toEqual({ rarity: { option: "nonunique" }, category: { option: "weapon.bow" } });
+    expect(q.filters.equipment_filters.filters).toEqual({ dps: { min: 132 }, pdps: { min: 84 } });
+    expect(q.filters.req_filters.filters.lvl).toEqual({ max: 38 });
+    expect(q.filters.misc_filters.filters.corrupted).toEqual({ option: "false" });
+    expect(q.stats).toEqual([
+      { type: "and", filters: [] },
+      { type: "and", filters: [{ id: tradeStats["Leeches #% of Physical Damage as Life"].explicit, value: { min: 5 }, disabled: true }] },
+    ]);
+  });
+
+  it("price check of armour: its defences and total resistance instead of the single mods", () => {
+    const q = similar(
+      ["Item Class: Boots", "Rarity: Rare", "Doom Trail", "Some Boots", "--------", "Quality: +20% (augmented)", "Evasion Rating: 300 (augmented)", "--------", "Requires: Level 70", "--------", "Item Level: 80", "--------", "50% increased Evasion Rating", "30% increased Movement Speed", "+100 to maximum Life", "+40% to Fire Resistance", "+30% to Cold Resistance", "+20 to Strength", "--------", "Corrupted"],
+      "Boots",
+    );
+    expect(q.filters.equipment_filters.filters).toEqual({ ev: { min: 270 } });
+    expect(q.filters.req_filters).toBeUndefined();
+    expect(q.filters.misc_filters).toBeUndefined();
+    expect(q.stats[0].type).toBe("and");
+    expect(q.stats[0].filters.map((f: { value: unknown }) => f.value)).toEqual([{ min: 63 }, { min: 27 }, { min: 90 }]);
+    expect(q.stats[0].filters[2].id).toBe(tradeStats["# to maximum Life"].explicit);
+    expect(q.stats[1].filters).toMatchObject([{ disabled: true, value: { min: 18 } }]);
+  });
+
+  it("price check: whole skill levels, minor mods when there is nothing else, and bare bases by name", () => {
+    const wand = similar(["Item Class: Wands", "Rarity: Rare", "Doom Song", "Withered Wand", "--------", "Item Level: 78", "--------", "+3 to Level of all Spell Skills"], "Weapon 1");
+    expect(wand.stats[0].filters[0].value).toEqual({ min: 3 });
+    const ring = similar(["Item Class: Rings", "Rarity: Rare", "Grim Loop", "Iron Ring", "--------", "Item Level: 31", "--------", "+20 to Strength"], "Ring 1");
+    expect(ring.stats[0].filters).toMatchObject([{ disabled: false, value: { min: 18 } }]);
+    const base = similar(["Item Class: Rings", "Rarity: Normal", "Sapphire Ring", "--------", "Item Level: 82", "--------", "+24% to Cold Resistance (implicit)"], "Ring 1");
+    expect(base.type).toBe("Sapphire Ring");
+    expect(base.filters.type_filters.filters).toEqual({ rarity: { option: "normal" }, ilvl: { min: 82 } });
   });
 
   it("trade categories for weapons and off hands only", () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mkdtempSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -165,7 +165,7 @@ describe("desktop engine", () => {
     e.command({ type: "price:seen", key: "junk", price: { n: -1, cur: "Exalted Orb" } });
     e.command({ type: "price:seen", key: "junk", price: { n: 1, cur: "toString" } });
     expect(slot("Ring 2").price).toMatchObject({ text: "30 ex", seen: { n: 30, cur: "Exalted Orb" }, advice: { pick: "buy" } });
-    expect(sanitizePersisted(JSON.parse(JSON.stringify(saved.at(-1)))).seenPrices).toEqual({ [ring.key!]: { n: 30, cur: "Exalted Orb" } });
+    expect(sanitizePersisted(JSON.parse(JSON.stringify(saved.at(-1)))).seenPrices).toEqual({ [ring.key!]: { n: 30, cur: "Exalted Orb", at: expect.any(Number), want: slot("Ring 2").finished!.text } });
     e.command({ type: "craft:pick", slot: "Ring 2" });
     expect(e.view().craft!.check).toMatchObject({ finished: { seen: { n: 30 } }, craft: { title: expect.stringMatching(/^1 in /) }, advice: { pick: "buy" } });
     // Typed in chaos: its worth follows the rate, and without one it shows as typed.
@@ -183,6 +183,42 @@ describe("desktop engine", () => {
     e.command({ type: "price:seen", key: ring.key! });
     expect(slot("Ring 2").price!.text).toBe("?");
     expect(e.view().core!.map((c) => c.label)).toEqual(["Passives", "Ascendancy", "Lightning Arrow", "Support gems"]);
+  });
+  it("a typed price ages, and goes when the slot needs other mods", () => {
+    vi.useFakeTimers();
+    try {
+      const saved: Persisted[] = [];
+      const e = new Engine(emptyPersisted(), { save: (p) => saved.push(structuredClone(p)), emit: () => {} });
+      [1, 2, 3].forEach((n) => e.useCode(demo(`guide-stage-${n}.txt`), "stage"));
+      e.useCode(demo("character.txt"), "character");
+      e.setPrices({ uniques: {}, currency: { "Exalted Orb": 1 } });
+      const ring = () => e.view().doll!.find((d) => d.slot === "Ring 2")!.price!;
+      const day = (n: number) => vi.setSystemTime(Date.now() + n * 86_400_000);
+      const type = () => e.command({ type: "price:seen", key: ring().key!, price: { n: 30, cur: "Exalted Orb" } });
+      const empty = ring();
+      type();
+      day(0.9);
+      expect(ring()).toMatchObject({ text: "30 ex", seen: { age: "new" } });
+      day(1.2);
+      expect(ring()).toMatchObject({ text: "~30 ex", seen: { age: "aging", note: "2 days ago" }, advice: { pick: "buy", text: expect.stringContaining("2 days old") } });
+      e.command({ type: "craft:pick", slot: "Ring 2" });
+      expect(e.view().craft!.check).toMatchObject({ finished: { seen: { age: "aging" } }, advice: { text: expect.stringContaining("2 days old") } });
+      day(1);
+      expect(ring()).toMatchObject({ how: empty.how, text: empty.text, advice: empty.advice, seen: { age: "stale", note: "last: 30 ex, 3 days ago" } });
+      // Confirmed: fresh again. Other mods wanted: gone at once.
+      type();
+      expect(ring()).toMatchObject({ text: "30 ex", seen: { age: "new" } });
+      const { key } = ring();
+      e.p.seenPrices![key!].want = "Mana 50+";
+      expect(ring()).toMatchObject({ text: empty.text, seen: { age: "stale", note: "last: 30 ex, for other mods" } });
+      // Saved before prices had a date.
+      const old = sanitizePersisted({ ...saved.at(-1)!, seenPrices: { [key!]: { n: 1, cur: "Regal Orb" } } });
+      expect(old.seenPrices).toEqual({ [key!]: { n: 1, cur: "Regal Orb" } });
+      e.p.seenPrices = old.seenPrices;
+      expect(ring()).toMatchObject({ text: empty.text, seen: { age: "stale", note: expect.stringMatching(/^last: 1 regal$/i) } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("ignores unrelated clipboard text and respects the watch toggle", () => {
     const { e } = makeEngine();

@@ -212,9 +212,12 @@ export function sanitizePersisted(raw: unknown): Persisted {
 }
 
 const okPrice = (v: unknown): v is SeenPrice => {
-  const { n, cur } = (v ?? {}) as SeenPrice;
-  return typeof n === "number" && n > 0 && n < 1e8 && Object.hasOwn(CURRENCIES, cur);
+  const { n, cur, at } = (v ?? {}) as SeenPrice;
+  return typeof n === "number" && n > 0 && n < 1e8 && Object.hasOwn(CURRENCIES, cur) && (at === undefined || typeof at === "number");
 };
+/** A typed price counts as fresh for this many days, then as a hint, then it has to be looked up again. */
+const PRICE_DAYS = { fresh: 1, max: 3 };
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 function clampOpacity(v: unknown): number {
   const n = Number(v);
   return v !== undefined && Number.isFinite(n) ? Math.min(100, Math.max(30, Math.round(n))) : 100;
@@ -800,13 +803,28 @@ export class Engine {
   private slotKey = (stageId: string, slot: string) => `${this.p.settings.league}|${stageId}|${slot}`;
   private uniquePrice = (item: Item | undefined) => (item?.rarity === "Unique" && item.name ? this.prices.uniques[item.name] : undefined);
 
-  /** The price the user typed, worth what its currency is worth now; no ex while there is no rate for it. */
-  private seen(key: string | undefined): { ex?: number; view?: SeenView } {
+  /**
+   * The price the user typed, worth what its currency is worth now; no ex while there is no rate for it, or once it is stale.
+   * want: what the slot is searched for now. shortcut: that text names 6 mods at most; compare the filters if more ever matter.
+   */
+  private seen(key: string | undefined, want?: string): { ex?: number; view?: SeenView; old?: string } {
     const p = key === undefined ? undefined : this.p.seenPrices?.[key];
     if (!p) return {};
+    const typed = { n: p.n, cur: p.cur, text: `${p.n} ${CURRENCIES[p.cur]}` };
+    const age = p.at === undefined ? Infinity : (Date.now() - p.at) / 86_400_000;
+    const ago = days(Math.floor(age));
+    if (p.at !== undefined && want !== undefined && p.want !== want) return { view: { ...typed, age: "stale", note: `last: ${typed.text}, for other mods` } };
+    if (age >= PRICE_DAYS.max) return { view: { ...typed, age: "stale", note: `last: ${typed.text}${p.at === undefined ? "" : `, ${ago} ago`}` } };
     const rate = p.cur === "Exalted Orb" ? 1 : this.prices.currency[p.cur];
     const ex = rate === undefined ? undefined : p.n * rate;
-    return { ex, view: { ...p, text: ex === undefined ? `${p.n} ${CURRENCIES[p.cur]}` : this.money(ex) } };
+    const view = { ...typed, text: ex === undefined ? typed.text : this.money(ex) };
+    return age < PRICE_DAYS.fresh ? { ex, view: { ...view, age: "new" } } : { ex, view: { ...view, age: "aging", note: `${ago} ago` }, old: ago };
+  }
+  /** Buy or craft; says so when it rests on a typed price that is getting old. */
+  private advice(cost: CraftCost | undefined, live: number | undefined, seen: { ex?: number; old?: string }, slot: string | undefined): SlotPrice["advice"] {
+    const a = buyOrCraft(cost, live ?? seen.ex, this.money, thisItem(slot));
+    const rests = live === undefined && seen.ex !== undefined && (a.pick === "buy" || !cost?.sure);
+    return rests && seen.old ? { ...a, text: `${a.text} That price is ${seen.old} old, so check it again.` } : a;
   }
 
   /** "1 in 27" / "0.9 ex" with the line under it, for the single step that gets closest. */
@@ -824,13 +842,15 @@ export class Engine {
     const unique = target?.rarity === "Unique";
     const liveEx = this.uniquePrice(target);
     const key = unique ? undefined : this.slotKey(stageId, d.slot);
-    const { ex: seenEx, view: seen } = this.seen(key);
+    const typed = this.seen(key, d.finished?.text);
+    const seen = typed.view;
+    const usable = seen && seen.age !== "stale" ? seen : undefined;
     const cost = plan && craftCost(plan, this.prices.currency);
-    const advice = buyOrCraft(cost, liveEx ?? seenEx, this.money, thisItem(d.slot));
+    const advice = this.advice(cost, liveEx, typed, d.slot);
     const rest = { key, seen, live: liveEx !== undefined ? this.money(liveEx) : undefined, craft: this.craftOffer(cost), advice };
     if (cost?.sure && advice.pick === "craft") return { how: "craft", text: cost.ex !== undefined ? this.money(cost.ex) : "sure", ...rest };
-    if (liveEx === undefined && !seen && cost?.oneIn && cost.lucky === 1) return { how: "chance", text: oddsText(cost.oneIn), ...rest };
-    return { how: "buy", text: rest.live ?? seen?.text ?? "?", ...rest };
+    if (liveEx === undefined && !usable && cost?.oneIn && cost.lucky === 1) return { how: "chance", text: oddsText(cost.oneIn), ...rest };
+    return { how: "buy", text: rest.live ?? (usable ? `${usable.age === "aging" ? "~" : ""}${usable.text}` : "?"), ...rest };
   }
 
   /** Price check on the Crafting tab: what the item is worth now, what a finished one costs, and what crafting it takes. */
@@ -844,7 +864,7 @@ export class Engine {
     const fin = d?.finished ?? undefined;
     const uniqueEx = this.uniquePrice(target);
     const finKey = fin && target?.rarity !== "Unique" && stageId && slot ? this.slotKey(stageId, slot) : undefined;
-    const finSeen = this.seen(finKey);
+    const finSeen = this.seen(finKey, fin?.text);
     const cost = craftCost(plan, this.prices.currency);
     const each = cost?.ex !== undefined ? `, ${this.money(cost.ex)} ${cost.lucky > 1 ? `each time you try ${cost.lucky > 2 ? "them all" : "both"}` : "a try"}` : "";
     const craft = cost?.sure
@@ -856,7 +876,7 @@ export class Engine {
       now,
       finished: fin && { text: fin.text, url: fin.url, key: finKey, seen: finSeen.view, live: uniqueEx !== undefined ? this.money(uniqueEx) : undefined },
       craft,
-      advice: buyOrCraft(cost, uniqueEx ?? finSeen.ex, this.money, thisItem(slot)),
+      advice: this.advice(cost, uniqueEx, finSeen, slot),
     };
   }
 
@@ -1221,8 +1241,9 @@ export class Engine {
       case "price:seen": {
         if (typeof cmd.key !== "string" || cmd.key.length > 300) break;
         const { [cmd.key]: _old, ...rest } = this.p.seenPrices ?? {};
+        const want = this.lastDoll?.find((d) => d.price?.key === cmd.key)?.finished?.text;
         // the newest 200 are plenty: old searches never come back
-        this.p.seenPrices = Object.fromEntries([...Object.entries(rest).slice(-199), ...(okPrice(cmd.price) ? [[cmd.key, { n: cmd.price.n, cur: cmd.price.cur }] as const] : [])]);
+        this.p.seenPrices = Object.fromEntries([...Object.entries(rest).slice(-199), ...(okPrice(cmd.price) ? [[cmd.key, { n: cmd.price.n, cur: cmd.price.cur, at: Date.now(), want }] as const] : [])]);
         this.persist();
         break;
       }

@@ -206,9 +206,20 @@ export const CURRENCIES: Record<string, string> = {
 export interface SeenPrice {
   n: number;
   cur: string;
+  /** When it was typed (ms). Absent: saved before prices had a date, so it counts as old. */
+  at?: number;
+  /** What the slot was searched for then ("Life 56+, cold resistance 27%+"). Other wants: the price no longer fits. */
+  want?: string;
 }
-/** text: its worth now ("1.2 div"), or as typed without a rate. */
-export type SeenView = SeenPrice & { text: string };
+/** text: its worth now ("1.2 div"), or as typed without a rate. stale: too old or for other mods, so only a reminder. */
+export interface SeenView {
+  n: number;
+  cur: string;
+  text: string;
+  age: "new" | "aging" | "stale";
+  /** "2 days ago", "last: 35 ex" */
+  note?: string;
+}
 
 /** What closing a slot's gaps costs. buy: a unique's live price, or what the user saw on trade ("?": not looked up). */
 export interface SlotPrice {

@@ -172,6 +172,7 @@ aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 @container (max-width: 620px) { .miss { display: none; } }
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 0.28em; white-space: nowrap; left: 0; right: 0; bottom: 0.45em; color: #ffe7ad; font: 400 1.2em/1 var(--disp); }
 .price b { font-weight: 400; }
+.price.aging { color: var(--dim); }
 .slot.small .price { font-size: 1.08em; bottom: 0.4em; }
 .pi { width: 0.82em; height: 0.82em; flex: none; fill: currentColor; }
 .price .pi { color: #dcb15f; }
