@@ -113,7 +113,9 @@ export interface Build {
   /** Guide builds from Maxroll .build files: ascendancy points the guide expects (passive ids are not PoB's). */
   ascendancyPoints?: number;
   /** Guide builds from Maxroll .build files: tree passives in allocation order, with display names. */
-  passiveSteps?: { id: string; name: string; node?: number }[];
+  passiveSteps?: { id: string; name: string; node?: number; set?: number }[];
+  /** Guide builds from Maxroll .build files: weapons and off-hands of the other weapon sets, which aren't compared. */
+  swapItems?: Item[];
   /** Guide builds from Maxroll .build files: stat priorities and notes per slot. */
   slotGuides?: Record<string, SlotGuide>;
 }

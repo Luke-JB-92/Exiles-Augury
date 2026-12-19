@@ -15,6 +15,11 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 - **Runic Ward** on runeforged gear counts as a defence. Energy shield counts with the bonus your passive tree gives it.
 - **About 30 keystones and ascendancy passives that change gear** are known, up from 4: Mind Over Matter, Eldritch Battery, Iron Reflexes, Vaal Pact, Avatar of Fire, Hollow Palm Technique, Arcane Archery and more. Gear you can't wear with them is never an upgrade, and mods they make useless don't count.
 - **Vendor search** leaves out life with Chaos Inoculation.
+- **Maxroll guides without level ranges** now switch stages at the right time: the stage names ("Level 1-22", "Campaign", "Endgame") decide. Before, every such stage started at level 1.
+- **The guide's main skill** is the damage skill it is about, not the first gem in the list, so item verdicts and jewel tips no longer follow a block, a warcry or a travel skill.
+- **Weapon swaps:** an item your guide uses in another weapon set says "Keep" instead of "Disenchant". A unique your guide wears in the off-hand is an upgrade there, even if your main skill can't attack with it.
+- **Passives** are always shown with their real name, and with the weapon set they belong to. A guide stage that lists fewer passives than you have no longer asks for big refunds.
+- **Importing files from several guides at once** takes the first guide and says so, instead of mixing them.
 
 ## 0.17.0 (2026-12-19)
 

@@ -312,11 +312,12 @@ export function detectGaps(ctx: RankContext): Gap[] {
       size: Math.min(2, unspent / 3),
       cost: 1,
       reason: `Spend ${unspent} passive point${unspent === 1 ? "" : "s"}`,
-      note: step ? `next: ${step.name}` : "follow the guide's path",
+      note: step ? `next: ${step.name}${step.set ? `, weapon set ${step.set}` : ""}` : gd.passiveSteps?.length ? "you have every passive of this guide stage" : "follow the guide's path",
     });
   }
   if (gdTree.size > 0) {
-    const offPath = chTree.filter((n) => !gdTree.has(n)).length;
+    // A stage can list fewer passives than you have: only points the guide has a place for count.
+    const offPath = Math.min(chTree.filter((n) => !gdTree.has(n)).length, [...gdTree].filter((n) => !chTree.includes(n)).length);
     if (offPath >= 3) {
       gaps.push({
         tier: 3,

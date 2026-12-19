@@ -141,11 +141,16 @@ function shieldDamage(item: Item, old: Item | undefined, ctx: VerdictContext): {
   return { r: hit(item) / hit(old!), skill };
 }
 
+/** Is this a unique the guide stage wears in a slot? */
+const guideUnique = (item: Item, ctx: VerdictContext) => item.rarity === "Unique" && !!item.name && Object.values(ctx.stageBuild?.items ?? {}).some((i) => i.rarity === "Unique" && i.name === item.name);
+
 /** Other active skills of the build (guide stage, else character) that can't use this weapon. Warning only: the main skill decides. */
 export function otherSkillsCant(item: Item, ctx: VerdictContext): string[] {
   const type = ctx.baseClass;
   const b = ctx.stageBuild ?? ctx.character;
   if (!type || !WEAPON_TYPES.has(type) || !b || !ctx.skillWeapons) return [];
+  // The guide's own choice: its other skills run from another weapon set, or its unique is worn for the mods.
+  if (guideUnique(item, ctx) || (ctx.stageBuild?.items["Weapon 1"] && ctx.classOf?.(ctx.stageBuild.items["Weapon 1"].baseType) === type)) return [];
   const main = b.mainSkill;
   const names = new Set(b.skills.filter((g) => g.enabled).flatMap((g) => g.gems.filter((x) => x.enabled && !x.support).map((x) => x.name)));
   return [...names]
@@ -166,6 +171,8 @@ export function wrongWeapon(item: Item, ctx: VerdictContext): string | undefined
   const anyWeapon = !!skill && !!ctx.weaponBase?.(item.baseType) && !!ctx.skillTags?.(skill)?.includes("grenade") && both.some((b) => hasPassive(b, "Trarthan Ingenuity"));
   const needs = gated?.length && !gated.includes("None") && !anyWeapon ? gated : undefined;
   if (!type) return undefined;
+  // The guide's own unique for a slot: worn for its mods, not to attack with (a sceptre next to a spear).
+  if (guideUnique(item, ctx)) return undefined;
   if (type === "Body Armour" && item.rarity !== "Normal" && hasPassive(ctx.character, "Smith's Masterwork")) return "Smith's Masterwork: you can only wear a Normal body armour";
   const hand = WEAPON_TYPES.has(type) || /^(Quiver|Shield|Focus)$/.test(type);
   const worn = ctx.character?.items;
@@ -990,6 +997,8 @@ function compareSlots(item: Item, ctx: VerdictContext): string[] {
   const cls = (s: string) => ctx.classOf?.(ctx.character?.items[s]?.baseType ?? "");
   const type = ctx.baseClass ?? "";
   if (slots[0] === "Ring 1" && hasThirdRing(ctx.character)) return [...slots, "Ring 3"];
+  const guided = ["Weapon 1", "Weapon 2"].filter((s) => guideUnique(item, ctx) && ctx.stageBuild!.items[s]?.name === item.name);
+  if (guided.length) return guided; // the hand the guide puts its unique in
   if (slots[0] === "Weapon 1" && pairing(cls("Weapon 1"), type, ctx.character)) return ["Weapon 2"];
   if (slots[0] !== "Weapon 1" || TWO_HAND.has(type) || !WEAPON_TYPES.has(cls("Weapon 2") ?? "")) return slots;
   const both = ["Weapon 1", "Weapon 2"];
@@ -1150,6 +1159,10 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
     if (short) return { verdict: "Equip", slot: best.slot, headline: `UPGRADE LATER: ${best.slot}`, reasons: [short, ...reasons], priceEx: totalPrice };
     return { verdict: "Equip", slot: best.slot, headline: `UPGRADE: ${best.slot}`, reasons: reasons.length ? reasons : ["+ better for your build overall"], priceEx: totalPrice };
   }
+
+  // Weapon sets you swap to aren't compared, so an item the guide puts there is yours to judge.
+  if (gd?.swapItems?.some((s) => (s.rarity === "Unique" ? item.rarity === "Unique" && s.name === item.name : item.rarity !== "Unique" && s.baseType === item.baseType && (!s.mods.length || s.mods.some((m) => item.mods.some((x) => x.template === m.template))))))
+    return { verdict: "Keep", headline: "KEEP: for your weapon swap", reasons: [`Your guide uses ${item.rarity === "Unique" ? item.name : `a ${item.baseType} like this`} in another weapon set`, "The app doesn't compare weapon swaps, so check it against the one you have there"], priceEx: totalPrice };
 
   const reasons: string[] = wrong ? [wrong] : [];
   if (wrong) {

@@ -12,8 +12,9 @@ export interface MaxrollBuildFile {
   name: string;
   author?: string;
   link?: string;
+  description?: string;
   ascendancy?: string;
-  passives: (Entry & { id: string })[];
+  passives: (Entry & { id: string; weapon_set?: number })[];
   skills: (Entry & { id: string; support_skills?: (Entry & { id: string })[] })[];
   inventory_slots: (Entry & { inventory_id: string; slot_x: number; slot_y: number; unique_name?: string })[];
 }
@@ -42,6 +43,7 @@ export function parseMaxrollBuild(text: string): MaxrollBuildFile {
     name: typeof raw.name === "string" ? raw.name : "Maxroll build",
     author: typeof raw.author === "string" ? raw.author : undefined,
     link: typeof raw.link === "string" ? raw.link : undefined,
+    description: typeof raw.description === "string" ? raw.description : undefined,
     ascendancy: typeof raw.ascendancy === "string" ? raw.ascendancy : undefined,
     passives: valid(raw.passives, "id"),
     skills: valid<MaxrollBuildFile["skills"][number]>(raw.skills, "id").map((s) => ({ ...s, support_skills: valid(s.support_skills, "id") })),
@@ -53,6 +55,28 @@ export function parseMaxrollBuild(text: string): MaxrollBuildFile {
 export function maxrollStageLevel(b: MaxrollBuildFile): number {
   const froms = [...b.passives, ...b.skills, ...b.inventory_slots].map((e) => e.level_interval[0]);
   return froms.length ? Math.max(1, Math.min(...froms)) : 1;
+}
+
+/**
+ * Start levels of a guide's stages. Some guides leave every entry at level 0: then the stage's name decides
+ * ("Level 1-22", "Campaign", "Mapping", "Endgame"). Anything else ("Sand version") is a finished build, for maps on.
+ * shortcut: 65 and 80 are typical starts of other guides, and the player can correct them on the Guide tab; add more names if authors use them.
+ */
+export function maxrollStageLevels(files: MaxrollBuildFile[]): number[] {
+  const labels = files.map((f) => splitMaxrollName(f.name).stage);
+  const range = (l: string) => /\b(?:level|lvl?)\s*(\d+)\s*(?:-|–|to)\s*(\d+)/i.exec(l);
+  const maps = /\bmap/i;
+  const early = Math.max(1, ...labels.map((l) => Number(range(l)?.[2] ?? 1)));
+  return files.map((f, i) => {
+    const own = maxrollStageLevel(f);
+    const l = labels[i];
+    const r = range(l);
+    if (own > 1 || files.length === 1) return own;
+    if (r) return Math.max(1, Number(r[1]));
+    if (/campaign|levell?ing|\bacts?\b/i.test(l)) return early;
+    if (maps.test(l)) return 65;
+    return /end ?game|late/i.test(l) && labels.some((x) => maps.test(x)) ? 80 : 65;
+  });
 }
 
 /** Removes Maxroll markup: <b>{..}, <m>{..}, <s>{..}, <i>{..}, <rgb(r, g, b)>{..}. Literal braces ("{0}") stay. */
@@ -122,6 +146,8 @@ const SLOT_NAMES: Record<string, string> = {
   Offhand1: "Weapon 2",
   Weapon2: "Weapon 1 Swap",
   Offhand2: "Weapon 2 Swap",
+  Weapon3: "Weapon 1 Third Swap", // Master at Arms has three weapon sets
+  Offhand3: "Weapon 2 Third Swap",
 };
 export function maxrollSlotName(inventoryId: string, slotX: number): string | undefined {
   if (inventoryId === "Flask1") return `Flask ${slotX + 1}`;
@@ -151,6 +177,24 @@ export interface MaxrollContext {
   ascendancy?: (id: string) => { className: string; ascendancy?: string } | undefined;
   /** Passive string id ("companions55") -> PoB node id, so guide passives compare with the character's. */
   passiveNode?: (id: string) => number | undefined;
+  /** Display name of a PoB node id. */
+  passiveName?: (node: number) => string | undefined;
+  /** Tags of an active skill, to tell damage skills from buffs and blocks. */
+  skillTags?: (skill: string) => readonly string[] | undefined;
+}
+
+const UTILITY = /^(active_blocking|warcry|aura|banner|herald|mark|curse|travel)$/;
+/** The skill the stage is about: a damage skill named in the guide's title, else the first one its description mentions, else the first listed. */
+function mainSkillOf(file: MaxrollBuildFile, skills: SkillGroup[], ctx: MaxrollContext): string | undefined {
+  const names = skills.map((s) => s.gems[0].name);
+  const damage = names.filter((n) => {
+    const tags = ctx.skillTags?.(n);
+    return !tags || (tags.some((t) => /^(attack|spell|minion)$/.test(t)) && !tags.some((t) => UTILITY.test(t)));
+  });
+  const at = (text: string, n: string) => text.toLowerCase().indexOf(n.toLowerCase().replace(/s$/, ""));
+  const text = stripMaxrollMarkup(file.description ?? "");
+  const first = (t: string) => damage.filter((n) => at(t, n) >= 0).sort((a, b) => at(t, a) - at(t, b))[0];
+  return first(file.name) ?? first(text) ?? damage[0] ?? names[0];
 }
 
 const cleanId = (id: string) =>
@@ -183,7 +227,10 @@ export function maxrollStageBuild(file: MaxrollBuildFile, level: number, ctx: Ma
   const passiveSteps = treeSteps.map((p, i) => {
     const prev = treeSteps[i - 1]?.additional_text;
     const named = prev ? /Next node:\s*([^}\r\n]+)/.exec(stripMaxrollMarkup(prev))?.[1].trim() : undefined;
-    return { id: p.id, name: named || cleanId(p.id), node: ctx.passiveNode?.(p.id) };
+    const node = ctx.passiveNode?.(p.id);
+    // The text follows the weapon set's own order and steps over ascendancy points, so the tree's name comes first.
+    const name = (node !== undefined && ctx.passiveName?.(node)) || named || cleanId(p.id);
+    return { id: p.id, name, node, ...(p.weapon_set ? { set: p.weapon_set } : {}) };
   });
   const ascInGuide = passives.length - treeSteps.length;
   const ascByLevel = ASC_POINTS_BY_LEVEL.find(([l]) => level >= l)?.[1] ?? 0;
@@ -201,6 +248,7 @@ export function maxrollStageBuild(file: MaxrollBuildFile, level: number, ctx: Ma
 
   // Gear: one entry per slot, picked by level.
   const items: Record<string, Item> = {};
+  const swapItems: Item[] = [];
   const slotGuides: Record<string, SlotGuide> = {};
   const bySlot = new Map<string, MaxrollBuildFile["inventory_slots"]>();
   for (const e of file.inventory_slots) {
@@ -212,8 +260,7 @@ export function maxrollStageBuild(file: MaxrollBuildFile, level: number, ctx: Ma
     if (!e || (!e.additional_text && !e.unique_name)) continue;
     const g = { ...parseSlotText(e.additional_text ?? ""), unique: e.unique_name || undefined };
     slotGuides[slot] = g;
-    if (/Swap$/.test(slot)) continue; // weapon swap is not compared, as with PoB guides
-    items[slot] = {
+    const item: Item = {
       rarity: g.unique ? "Unique" : "Rare",
       name: g.unique,
       baseType: ctx.resolveBase?.(g.baseType) ?? g.baseType,
@@ -222,6 +269,8 @@ export function maxrollStageBuild(file: MaxrollBuildFile, level: number, ctx: Ma
       corrupted: false,
       unidentified: false,
     };
+    if (/Swap$/.test(slot)) swapItems.push(item); // not compared, as with PoB guides
+    else items[slot] = item;
   }
 
   return {
@@ -232,10 +281,11 @@ export function maxrollStageBuild(file: MaxrollBuildFile, level: number, ctx: Ma
     skills,
     items,
     stats: {},
-    mainSkill: skills[0]?.gems[0]?.name,
+    mainSkill: mainSkillOf(file, skills, ctx),
     statsFromPob: false,
     ascendancyPoints: Math.min(ascInGuide, ascByLevel),
     passiveSteps,
+    swapItems,
     slotGuides,
   };
 }

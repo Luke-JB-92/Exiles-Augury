@@ -48,7 +48,11 @@ export function buildKeywords(b: Build, ctx: KeywordContext): string[] {
   }
   for (const g of b.skills ?? []) {
     if (!g.enabled) continue;
-    for (const gem of g.gems) if (gem.enabled && !gem.support && gem.name !== skill) for (const t of ctx.skillTags?.(gem.name) ?? []) if (!DAMAGE_TAGS.has(t)) k.add(t);
+    for (const gem of g.gems) if (gem.enabled && !gem.support && gem.name !== skill) {
+      const tags = ctx.skillTags?.(gem.name) ?? [];
+      // A shapeshift attack next to the main skill (Pounce) is a short detour, and its minion tag isn't about damage.
+      for (const t of tags) if (!DAMAGE_TAGS.has(t) && t !== "shapeshift" && !(t === "minion" && tags.includes("attack"))) k.add(t);
+    }
   }
   const def = [0, 0, 0];
   for (const it of Object.values(b.items)) (ctx.defenceBase?.(it.baseType) ?? []).slice(0, 3).forEach((v, i) => (def[i] += i === 2 ? v * 2 : v)); // bases have about half as much energy shield

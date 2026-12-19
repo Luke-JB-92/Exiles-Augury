@@ -241,7 +241,7 @@ export function skillConvert(skill: string): number {
 
 /** Tags of an active skill ("Ice Shot" -> ["attack", "cold", "projectile"]), from PoB. */
 export function skillTags(skill: string): readonly string[] | undefined {
-  return gemTags[skill];
+  return gemTags[skill] ?? gemTags[`${skill}: {0}`]; // "Spectre: {0}": the monster is picked in game
 }
 
 /** Gem name for a metadata id ("Metadata/Items/Gem/SupportGemRageThree" -> "Rage III"). */

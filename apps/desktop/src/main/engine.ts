@@ -28,6 +28,7 @@ import {
   itemVerdict,
   maxrollStageBuild,
   maxrollStageLevel,
+  maxrollStageLevels,
   parseMaxrollBuild,
   splitMaxrollName,
   looksLikeItemText,
@@ -273,6 +274,7 @@ export class Engine {
 
   constructor(persisted: Persisted, private io: EngineIO) {
     this.p = persisted;
+    this.relevel(); // guides imported before stage names set the level
     if (persisted.characterCode) {
       try {
         this.pobCharacter = parsePobCode(persisted.characterCode);
@@ -619,7 +621,14 @@ export class Engine {
   stageBuild(st: GuideStage, level: number): Build | undefined {
     if (st.source !== "maxroll") return this.build(st.code);
     const f = this.maxroll(st.code);
-    return f && maxrollStageBuild(f, level, { gemName, resolveBase, ascendancy: ascendancyById, passiveNode });
+    return f && { ...maxrollStageBuild(f, level, { gemName, resolveBase, ascendancy: ascendancyById, passiveNode, passiveName: (n) => treeNode(n)?.name, skillTags }), level: st.level };
+  }
+
+  /** Start levels of Maxroll stages depend on the guide's other stages. A level that isn't the file's own was set before, maybe by the player: it stays. */
+  private relevel() {
+    const st = this.p.guide.stages.filter((s) => s.source === "maxroll" && this.maxroll(s.code));
+    const files = st.map((s) => this.maxroll(s.code)!);
+    maxrollStageLevels(files).forEach((l, i) => st[i].level === maxrollStageLevel(files[i]) && (st[i].level = l));
   }
 
   /**
@@ -644,13 +653,16 @@ export class Engine {
       this.p.guide = { name: splitMaxrollName(parsed[0].name).guide, stages: [] };
       this.p.settings.stageOverride = null;
     }
-    for (const file of parsed) {
+    const others = parsed.filter((f) => f.link !== link);
+    if (others.length) this.errors.push(`Only "${this.p.guide.name}" was imported: ${others.length} of the files belong${others.length === 1 ? "s" : ""} to another guide. Import one guide at a time.`);
+    for (const file of parsed.filter((f) => f.link === link)) {
       const label = splitMaxrollName(file.name).stage;
       const stage: GuideStage = { id: newStageId(), label, level: maxrollStageLevel(file), code: JSON.stringify(file), source: "maxroll" };
       const i = this.p.guide.stages.findIndex((s) => s.label === label);
       if (i >= 0) this.p.guide.stages[i] = { ...stage, id: this.p.guide.stages[i].id, content: this.p.guide.stages[i].content };
       else this.p.guide.stages.push(stage);
     }
+    this.relevel();
     this.persist();
     this.emit();
   }
