@@ -14,7 +14,9 @@ local function ring(lines)
 end
 local function measure(item)
   local o = calc({ repSlotName = slot, repItem = item })
-  return o.CombinedDPS or o.TotalDPS or 0, o.TotalEHP or 0, o.Life or 0
+  local m = o.Minion or {}  -- a minion skill has its damage there
+  local dps = (o.CombinedDPS or 0) > 0 and o.CombinedDPS or o.TotalDPS or 0
+  return dps > 0 and dps or m.CombinedDPS or m.TotalDPS or 0, o.TotalEHP or 0, o.Life or 0
 end
 
 local out = assert(io.open(OUT_FILE, "w"))

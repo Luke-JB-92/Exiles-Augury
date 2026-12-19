@@ -17,7 +17,7 @@ const ICON: Record<string, [viewBox: string, paths: ReactNode]> = {
   flask: ["0 0 60 130", <><path d="M22 6h16v20l8 10c8 12 8 76 0 88H14c-8-12-8-76 0-88l8-10V6Z" /><path className="j" d="M13 58c10 5 24-5 34 0 3 20 2 46-3 60H16c-5-14-6-40-3-60Z" /><path className="l" d="M20 14h20M20 26h20M18 44c-2 16-2 50 0 66" /></>],
   charm: ["0 0 100 100", <><path className="s" d="M50 24V8M40 8h20" /><path d="M50 22c20 10 28 28 22 48L50 92 28 70c-6-20 2-38 22-48Z" /><path className="h" d="M50 40c9 5 12 14 9 22l-9 11-9-11c-3-8 0-17 9-22Z" /><path className="l" d="M50 22v18M50 73v19M28 70l13-8M72 70l-13-8" /></>],
 };
-const BY_SLOT: Record<string, string> = { Helmet: "helm", "Body Armour": "body", Gloves: "gloves", Boots: "boots", Belt: "belt", Amulet: "amulet", "Ring 1": "ring", "Ring 2": "ring" };
+const BY_SLOT: Record<string, string> = { Helmet: "helm", "Body Armour": "body", Gloves: "gloves", Boots: "boots", Belt: "belt", Amulet: "amulet", "Ring 1": "ring", "Ring 2": "ring", "Ring 3": "ring" };
 
 /** The silhouette for a slot. bow: the build uses a bow, so the weapon slots show a bow and a quiver. */
 function Silhouette({ slot, bow }: { slot: string; bow?: boolean }) {

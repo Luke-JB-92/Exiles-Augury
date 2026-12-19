@@ -1,5 +1,8 @@
 {
 "skills": {
+"Acidic Concoction": [
+"None"
+],
 "Ancestral Cry": [
 "Claw",
 "Dagger",
@@ -22,6 +25,22 @@
 "Anchor Drop": [
 "One Hand Mace",
 "Two Hand Mace"
+],
+"Archon of Chayula": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Arctic Cyclone": [
 "Two Hand Sword"
@@ -49,6 +68,12 @@
 "Bow",
 "Spear"
 ],
+"Basic Bolt": [
+"Crossbow"
+],
+"Batwing Brume": [
+"Dagger"
+],
 "Blade Conduit": [
 "One Hand Sword",
 "Two Hand Sword"
@@ -62,14 +87,51 @@
 "Blade of Night": [
 "Dagger"
 ],
+"Blades of the Blackguard": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Blazing Vortex": [
 "Bow"
+],
+"Bleeding Concoction": [
+"None"
 ],
 "Blood Hunt": [
 "Spear"
 ],
 "Bloodied Blade": [
 "One Hand Sword",
+"Two Hand Sword"
+],
+"Bloodstalker": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
 "Two Hand Sword"
 ],
 "Boneshatter": [
@@ -93,6 +155,22 @@
 "Two Hand Mace",
 "Two Hand Sword"
 ],
+"Bow Shot": [
+"Bow"
+],
+"Brinerot Arc": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Buried Blade": [
 "One Hand Sword",
 "Two Hand Sword"
@@ -107,6 +185,22 @@
 "Charged Staff": [
 "Staff"
 ],
+"Chayula's Will": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Cluster Grenade": [
 "Crossbow"
 ],
@@ -116,17 +210,56 @@
 "Compose Requiem": [
 "Crossbow"
 ],
+"Conduit of the Stormy Seas": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Crackling Palm": [
 "None"
 ],
 "Cross Slash": [
 "Talisman"
 ],
+"Crossbow Shot": [
+"Crossbow"
+],
+"Crushing Fear": [
+"Staff"
+],
 "Cull the Weak": [
 "Spear"
 ],
 "Cyclone": [
 "One Hand Sword",
+"Two Hand Sword"
+],
+"Dagger Stab": [
+"Dagger"
+],
+"Death's Dagger": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
 "Two Hand Sword"
 ],
 "Detonating Arrow": [
@@ -137,6 +270,22 @@
 ],
 "Disengage": [
 "Spear"
+],
+"Dreamer's Wrath": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Duplicity": [
 "Dagger"
@@ -197,6 +346,9 @@
 "One Hand Sword",
 "Two Hand Sword"
 ],
+"Explosive Concoction": [
+"None"
+],
 "Explosive Grenade": [
 "Crossbow"
 ],
@@ -205,6 +357,22 @@
 ],
 "Explosive Spear": [
 "Spear"
+],
+"Falling Blade": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Falling Thunder": [
 "Staff"
@@ -220,6 +388,20 @@
 ],
 "Ferocious Roar": [
 "Talisman"
+],
+"Fist of Kalguur": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Flame Breath": [
 "Talisman"
@@ -238,8 +420,38 @@
 "One Hand Mace",
 "Two Hand Mace"
 ],
+"Forge of the Molten One": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Fragmentation Rounds": [
 "Crossbow"
+],
+"Fragments of the Past": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Freezing Explosion": [
 "Staff"
@@ -249,6 +461,9 @@
 ],
 "Frozen Locus": [
 "Staff"
+],
+"Fulminating Concoction": [
+"None"
 ],
 "Furious Slam": [
 "Talisman"
@@ -284,6 +499,9 @@
 "Gathering Storm": [
 "Staff"
 ],
+"Gelid Palm": [
+"None"
+],
 "Glacial Bolt": [
 "Crossbow"
 ],
@@ -313,6 +531,12 @@
 "Two Hand Axe",
 "Two Hand Mace",
 "Two Hand Sword"
+],
+"Graven Stakes": [
+"Crossbow"
+],
+"Grenade": [
+"Crossbow"
 ],
 "Guillotine": [
 "Bow",
@@ -361,6 +585,22 @@
 "Two Hand Sword"
 ],
 "Herald of Blood": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Herald of Chayula": [
 "Bow",
 "Claw",
 "Crossbow",
@@ -427,6 +667,60 @@
 "High Velocity Rounds": [
 "Crossbow"
 ],
+"Hollow Focus": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Hollow Form": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Hollow Resonance": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Ice Burst": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Ice Shards": [
 "Crossbow"
 ],
@@ -442,6 +736,9 @@
 ],
 "Incendiary Shot": [
 "Crossbow"
+],
+"Infernal Step": [
+"Two Hand Sword"
 ],
 "Jagged Edge": [
 "Claw",
@@ -460,6 +757,9 @@
 "Killing Palm": [
 "Staff"
 ],
+"Kinetic Overload": [
+"Crossbow"
+],
 "Leap Slam": [
 "One Hand Mace",
 "Two Hand Mace"
@@ -472,6 +772,19 @@
 ],
 "Lightning Spear": [
 "Spear"
+],
+"Living Bolt": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Load Armour Piercing Rounds": [
 "Crossbow"
@@ -486,6 +799,9 @@
 "Crossbow"
 ],
 "Load Glacial Bolt": [
+"Crossbow"
+],
+"Load Graven Stakes": [
 "Crossbow"
 ],
 "Load Hailstorm Rounds": [
@@ -524,14 +840,56 @@
 "Lunar Blessing": [
 "Talisman"
 ],
+"Mace Strike": [
+"One Hand Mace",
+"Two Hand Mace"
+],
 "Magnetic Salvo": [
 "Bow"
+],
+"Maligaro's Extraction": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Manifest Weapon": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Mantra of Destruction": [
 "Staff"
 ],
+"Maul": [
+"Talisman"
+],
 "Meteors": [
 "Talisman"
+],
+"Mirage Deadeye": [
+"Bow",
+"Crossbow",
+"Spear"
 ],
 "Molten Blast": [
 "One Hand Mace",
@@ -539,6 +897,19 @@
 ],
 "Molten Crash": [
 "Talisman"
+],
+"Molten Eruption": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Molten Forge": [
 "One Hand Mace",
@@ -558,6 +929,13 @@
 ],
 "Oil Grenade": [
 "Crossbow"
+],
+"Perfect Draw": [
+"One Hand Sword",
+"Two Hand Sword"
+],
+"Perfect Squall": [
+"Bow"
 ],
 "Perfect Strike": [
 "One Hand Mace",
@@ -596,8 +974,27 @@
 "Projectile": [
 "Staff"
 ],
+"Quarterstaff Strike": [
+"Staff"
+],
 "Rain of Arrows": [
 "Bow"
+],
+"Rain of Blades": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Rain of Steel": [
 "One Hand Sword",
@@ -618,6 +1015,29 @@
 "Ready Stance": [
 "One Hand Sword",
 "Two Hand Sword"
+],
+"Redblade Flare": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Redirection": [
+"Staff"
+],
+"Reflection": [
+"One Hand Sword",
+"Two Hand Sword"
+],
+"Rend": [
+"Talisman"
 ],
 "Rending Dash": [
 "One Hand Sword",
@@ -657,8 +1077,28 @@
 "Shadow Extraction": [
 "Dagger"
 ],
+"Shadow Illusion": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Shard Scavenger": [
 "Crossbow"
+],
+"Shattering Concoction": [
+"None"
 ],
 "Shattering Palm": [
 "Staff"
@@ -708,6 +1148,9 @@
 "Two Hand Mace",
 "Two Hand Sword"
 ],
+"Shred": [
+"Talisman"
+],
 "Shroud": [
 "Dagger"
 ],
@@ -716,6 +1159,14 @@
 ],
 "Siege Cascade": [
 "Crossbow"
+],
+"Siege of Sands": [
+"One Hand Sword",
+"Two Hand Sword"
+],
+"Siege of Time": [
+"One Hand Sword",
+"Two Hand Sword"
 ],
 "Siphoning Strike": [
 "Staff"
@@ -728,8 +1179,31 @@
 "One Hand Sword",
 "Two Hand Sword"
 ],
+"Smash to Smithereens": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Snipe": [
 "Bow"
+],
+"Spear Stab": [
+"Spear"
+],
+"Spear Throw": [
+"Spear"
 ],
 "Spear of Solaris": [
 "Spear"
@@ -747,6 +1221,9 @@
 "One Hand Mace",
 "Two Hand Mace"
 ],
+"Starborn Onslaught": [
+"Two Hand Mace"
+],
 "Storm Lance": [
 "Spear"
 ],
@@ -759,6 +1236,12 @@
 "Stormcaller Arrow": [
 "Bow"
 ],
+"Stormhunt": [
+"Talisman"
+],
+"Stormshroud": [
+"Talisman"
+],
 "Sulphite Grenade": [
 "Crossbow"
 ],
@@ -769,11 +1252,48 @@
 "Supercharged Slam": [
 "Two Hand Mace"
 ],
+"Sword Slash": [
+"One Hand Sword",
+"Two Hand Sword"
+],
+"Tasalio's Charge": [
+"Spear"
+],
+"Tear Through Reality": [
+"One Hand Sword",
+"Two Hand Sword"
+],
+"Temper Weapon": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Tempest Bell": [
 "Staff"
 ],
 "Tempest Flurry": [
 "Staff"
+],
+"Tempest of the Snowy Peaks": [
+"Claw",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Thunderous Leap": [
 "Spear"
@@ -809,9 +1329,56 @@
 "Viper's Bite": [
 "Dagger"
 ],
+"Vivid Stampede": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"None",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Talisman",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
 "Volcanic Fissure": [
 "One Hand Mace",
 "Two Hand Mace"
+],
+"Voltaic Barrier": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
+],
+"Voltaic Beam": [
+"Bow",
+"Claw",
+"Crossbow",
+"Dagger",
+"Flail",
+"One Hand Axe",
+"One Hand Mace",
+"One Hand Sword",
+"Spear",
+"Staff",
+"Two Hand Axe",
+"Two Hand Mace",
+"Two Hand Sword"
 ],
 "Voltaic Grenade": [
 "Crossbow"

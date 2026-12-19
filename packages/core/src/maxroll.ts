@@ -117,6 +117,7 @@ const SLOT_NAMES: Record<string, string> = {
   Amulet1: "Amulet",
   Ring1: "Ring 1",
   Ring2: "Ring 2",
+  Ring3: "Ring 3",
   Weapon1: "Weapon 1",
   Offhand1: "Weapon 2",
   Weapon2: "Weapon 1 Swap",

@@ -70,7 +70,7 @@ const ARMOUR_CLASS: Record<string, string> = { Helmet: "Helmets", "Body Armour":
 const DEF_COND = ["BaseArmour", "BaseEvasion", "BaseEnergyShield"];
 // PoE2 filter class names (as in NeverSink's filter); weapon types without a known class are skipped, an unknown class can break the filter.
 const WEAPON_CLASS: Record<string, string[]> = {
-  Bow: ["Bows"], Crossbow: ["Crossbows"], Dagger: ["Daggers"], Spear: ["Spears"], Talisman: ["Talismans"],
+  Bow: ["Bows"], Crossbow: ["Crossbows"], Dagger: ["Daggers"], Spear: ["Spears"], Talisman: ["Talismans"], Trap: ["Traps"],
   Wand: ["Wands"], Sceptre: ["Sceptres"], "One Hand Mace": ["One Hand Maces"], "Two Hand Mace": ["Two Hand Maces"], "One Hand Sword": ["One Hand Swords"], "Two Hand Sword": ["Two Hand Swords"],
 };
 const GUIDE_STYLE = ["SetFontSize 42", "SetBorderColor 224 184 102 255", "SetBackgroundColor 20 22 26 240", "PlayEffect Yellow", "MinimapIcon 1 Yellow Star"];

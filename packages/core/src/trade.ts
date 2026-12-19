@@ -200,7 +200,7 @@ export function slotsForItem(item: Pick<Item, "itemClass" | "baseType">, baseTyp
   if (/^(charm)/.test(c)) return ["Charm 1", "Charm 2", "Charm 3"];
   if (/flask/.test(c)) return ["Flask 1", "Flask 2"];
   if (
-    /(bow|crossbow|wand|staff|staves|sceptre|mace|sword|axe|dagger|claw|spear|flail|quarterstaff|talisman|one hand|two hand)/.test(c)
+    /(bow|crossbow|wand|staff|staves|sceptre|mace|sword|axe|dagger|claw|spear|flail|quarterstaff|talisman|trap|one hand|two hand)/.test(c)
   )
     return ["Weapon 1"];
   return [];

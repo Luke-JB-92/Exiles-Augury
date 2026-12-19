@@ -68,9 +68,10 @@ for f in sorted(os.listdir(bd)):
             e['w']=[g('PhysicalMin'),g('PhysicalMax'),sum(g(x+'Min') for x in ele),sum(g(x+'Max') for x in ele),g('AttackRateBase'),g('CritChanceBase')]
         ar=re.search(r'\n\tarmour = \{([^}]*)\}',b)
         if ar:
-            # base defences: [armour, evasion, energy shield]
+            # base defences: [armour, evasion, energy shield] and, on runeforged bases, runic ward
             g=lambda k: float((re.search(r'\b'+k+r' = ([\d.]+)',ar.group(1)) or [0,0])[1])
             dv=[g('Armour'),g('Evasion'),g('EnergyShield')]
+            if g('Ward'): dv.append(g('Ward'))
             if any(dv): e['d']=dv
             # [block chance %, movement speed penalty %]
             x=[g('BlockChance'),round(g('MovementPenalty')*100,1)]

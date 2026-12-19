@@ -6,6 +6,15 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 
 - **Prices you type in no longer stay forever.** After a day a price shows as "~35 ex" with its age, and after three days the slot asks you to look it up again. A price also goes when the slot needs other mods than the ones you searched for. If it's still right, press Enter in the field. Prices typed before this version ask once.
 - **"Search similar" in the price check finds comparable items.** It now asks for at least 90% of your item's DPS or defences, its total resistance and the mods that set the price, instead of most of its mods at any level. Items below level 60 are compared with ones you can wear about as early. Corrupted items are left out unless yours is corrupted. Minor mods are in the search, unticked, so one click adds them. Bare bases search for the same base and item level.
+- **Jewels that help your build are kept until your sockets are filled.** While your guide's tree has more jewel sockets than you, a useful small jewel says "Keep" instead of "Disenchant". Jewel mods of every kind are now weighed on one scale, so the jewel Augury suggests fits your main skill, whatever it is.
+- **Every affix on charms and flasks counts**: charges per kill and per second, charges gained, maximum charges, charges per use, duration, recovery rate, recovery on low life or mana, Guard, and life or mana when used (by its share of your pool). With nothing worse, one useful affix is enough for an upgrade. An effect Augury can't score is named instead of ignored.
+- **Magic charms you wear are recognised by their type**, so a new charm is compared with the right one. A charm type your guide uses is kept for your next charm slot, and your guide's own unique charm or flask is an upgrade.
+- **Verdicts for every class.** Mod weights are now measured in Path of Building on twelve builds covering all classes, instead of one. Critical damage, physical damage reduction and deflection count less; energy shield, "more Spell Damage" and, on jewels, resistances count more.
+- **Trap weapons** are compared like any other weapon. Attack skills that need no weapon, or bring their own, now value added damage and attack speed on rings and gloves.
+- **A third ring slot** shows in the gear grid and is used in verdicts when your ascendancy or an item gives you one.
+- **Runic Ward** on runeforged gear counts as a defence. Energy shield counts with the bonus your passive tree gives it.
+- **About 30 keystones and ascendancy passives that change gear** are known, up from 4: Mind Over Matter, Eldritch Battery, Iron Reflexes, Vaal Pact, Avatar of Fire, Hollow Palm Technique, Arcane Archery and more. Gear you can't wear with them is never an upgrade, and mods they make useless don't count.
+- **Vendor search** leaves out life with Chaos Inoculation.
 
 ## 0.17.0 (2026-12-19)
 

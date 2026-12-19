@@ -202,7 +202,7 @@ const ALLOYS: [string, RegExp, string][] = [
   ["Swift Alloy", /^Gloves$/, "(9-12)% increased Cast Speed"],
   ["Mystic Alloy", /^Boots$/, "+(10-15) to Spirit"],
   ["Prismatic Alloy", /^Gloves$/, "Damage Penetrates (9-15)% Elemental Resistances"],
-  ["Celestial Alloy", /^(Bow|Crossbow|Claw|Dagger|Flail|Spear|Talisman|One Hand|Two Hand)/, "(5-8)% increased Critical Hit Chance"],
+  ["Celestial Alloy", /^(Bow|Crossbow|Claw|Dagger|Flail|Spear|Talisman|Trap|One Hand|Two Hand)/, "(5-8)% increased Critical Hit Chance"],
 ];
 function perfectFor(data: CraftData, base: CraftBase, w: CraftWant, ilvl: number) {
   const keys = essenceKeys(base);
@@ -217,7 +217,7 @@ function perfectFor(data: CraftData, base: CraftBase, w: CraftWant, ilvl: number
 }
 
 const AFFIX_KINDS = new Set(["explicit", "crafted", "fractured", "desecrated"]);
-const WEAPONS = /^(Bow|Claw|Crossbow|Dagger|Flail|One Hand|Two Hand|Spear|Staff|Talisman|Wand|Sceptre|Quiver)/;
+const WEAPONS = /^(Bow|Claw|Crossbow|Dagger|Flail|One Hand|Two Hand|Spear|Staff|Talisman|Trap|Wand|Sceptre|Quiver)/;
 type Group = "weapon" | "armour" | "jewellery" | "belt" | "jewel";
 function group(type: string | undefined): Group | undefined {
   if (!type) return undefined;

@@ -2,10 +2,11 @@
 // A rule's weight is the value of a full roll (the highest the mod rolls in PoB's data): 3 = a core damage mod for the
 // build, 2 = strong, 1 = useful, 0.5 = minor, 0 = no use (light radius, fishing). A negative weight marks a stat that
 // hurts when it is "increased" (ailment duration on you): the game's "reduced" lines then count as gains.
-// Weights PoB can measure (DPS, effective HP) are checked against Path of Building with `pnpm pob:check`; on Lukas's
-// Ice Shot build (17 Dec 2026) about 10 DPS% at a top roll is worth 1, and a top life roll is worth 3.
+// Weights PoB can measure (DPS, effective HP) are checked against Path of Building with `pnpm pob:check`, on a real build
+// and on one made-up build per class (tools/pob-check/archetypes.py): about 10% DPS at a top roll is worth 1, a top life roll 3.
 import type { Build } from "./types.js";
 import { makeMod } from "./mods.js";
+import { hasPassive } from "./passives.js";
 import type { CraftData } from "./craftPlan.js";
 
 export type Keywords = Set<string>;
@@ -38,14 +39,19 @@ export function buildKeywords(b: Build, ctx: KeywordContext): string[] {
     const tags = ctx.skillTags?.(skill) ?? [];
     // A minion skill's damage tags describe the minions: the player's own damage mods don't reach them.
     for (const t of tags) if (!tags.includes("minion") || !DAMAGE_TAGS.has(t)) k.add(t);
-    for (const w of ctx.skillWeapons?.(skill) ?? []) if (WEAPON_WORD[w]) k.add(WEAPON_WORD[w]);
+    for (const w of ctx.skillWeapons?.(skill) ?? []) if (!tags.includes("minion") && WEAPON_WORD[w]) k.add(WEAPON_WORD[w]);
+    // Keystones that turn the skill's damage into another type.
+    const burns = hasPassive(b, "Avatar of Fire") && (k.has("attack") || k.has("spell"));
+    if (burns) ["physical", "cold", "lightning", "chaos"].forEach((t) => k.delete(t));
+    if (burns) k.add("fire");
+    if (hasPassive(b, "Blackflame Covenant") && k.has("spell") && k.delete("fire")) k.add("chaos");
   }
   for (const g of b.skills ?? []) {
     if (!g.enabled) continue;
     for (const gem of g.gems) if (gem.enabled && !gem.support && gem.name !== skill) for (const t of ctx.skillTags?.(gem.name) ?? []) if (!DAMAGE_TAGS.has(t)) k.add(t);
   }
   const def = [0, 0, 0];
-  for (const it of Object.values(b.items)) (ctx.defenceBase?.(it.baseType) ?? []).forEach((v, i) => (def[i] += v));
+  for (const it of Object.values(b.items)) (ctx.defenceBase?.(it.baseType) ?? []).slice(0, 3).forEach((v, i) => (def[i] += i === 2 ? v * 2 : v)); // bases have about half as much energy shield
   const total = def[0] + def[1] + def[2];
   // A defence type counts when it is at least a quarter of the gear's base defences.
   if (total > 0) ["armour", "evasion", "energy shield"].forEach((name, i) => def[i] / total >= 0.25 && k.add(name));
@@ -67,18 +73,18 @@ const minions = has("minion", "companion");
 /** First rule that matches a mod template decides. Order: specific before general. */
 export const MOD_RULES: Rule[] = [
   // Damage of the build's own kind
-  [/^#% increased Damage with (Bows|Crossbows|Daggers|Maces|Quarterstaves|Spears|Swords|Axes|Flails|Talismans)$/i, (k, m) => k.has(m[1].toLowerCase()), 0.5],
+  [/^#% increased Damage with (Bows|Crossbows|Daggers|Maces|Quarterstaves|Spears|Swords|Axes|Flails|Talismans)$/i, (k, m) => k.has(m[1].toLowerCase()), 0.7],
   [/^#% increased Damage with Bow Skills$/i, has("bows"), 1.5],
   [/^#% increased Projectile Damage$/i, has("projectile"), 1.5],
   [/^#% increased (Fire|Cold|Lightning|Chaos) Damage$/i, tag(), 1.5],
-  [/^#% increased Global Physical Damage$/i, has("physical"), 1.5],
+  [/^#% increased Global Physical Damage$/i, (k) => k.has("physical") || (k.has("attack") && !elemental(k) && !k.has("chaos")), 0.7],
   [/^#% increased Damage$/i, hits, 3],
   [/^Gain #% of Damage as Extra \w+ Damage$/i, hits, 4],
-  [/^#% more Spell Damage$/i, has("spell"), 3],
-  [/^#% increased Elemental Damage with Attacks$/i, (k) => k.has("attack") && elemental(k), 3.5],
-  [/^#% increased Attack Damage$/i, has("attack"), 0.5],
-  [/^#% increased Melee Damage$/i, has("melee"), 0.5],
-  [/^#% increased Spell Damage$/i, has("spell"), 2.5],
+  [/^#% more Spell Damage$/i, has("spell"), 7],
+  [/^#% increased Elemental Damage with Attacks$/i, (k) => k.has("attack") && elemental(k), 4],
+  [/^#% increased Attack Damage$/i, has("attack"), 0.7],
+  [/^#% increased Melee Damage$/i, has("melee"), 0.7],
+  [/^#% increased Spell Damage$/i, has("spell"), 1.2],
   [/^Damage Penetrates #% (Fire|Cold|Lightning) Resistance$/i, tag(), 1.5],
   [/^#% increased Elemental Damage$/i, elemental, 0.5],
   [/^#% to (Fire|Cold|Chaos|Physical) Damage over Time Multiplier$/i, tag(), 2],
@@ -87,8 +93,9 @@ export const MOD_RULES: Rule[] = [
   [/^Triggered Spells deal #% increased Spell Damage$/i, all("trigger", "spell"), 2],
   [/^#% increased Damage while Shapeshifted$/i, has("shapeshift"), 2],
   [/^#% increased bonuses gained from Shapeshifting forms$/i, has("shapeshift"), 1.5],
-  [/^(\w+) Skills deal #% increased Damage$/i, tag(), 2], // Herald, Fragment
-  [/^#% increased Damage with (\w+) Skills$/i, tag(), 2], // Plant, Ambushing
+  // Often just a side skill, so under the main skill's own damage.
+  [/^(\w+) Skills deal #% increased Damage$/i, tag(), 1], // Herald, Fragment
+  [/^#% increased Damage with (\w+) Skills$/i, tag(), 1], // Plant, Ambushing
   [/^#% increased (Totem|Trap|Hazard) Damage$/i, tag(), 3],
   [/^#% increased Damage with Warcries$/i, has("warcry"), 2],
   [/^Empowered Attacks deal #% increased Damage$/i, has("warcry"), 1.5],
@@ -107,11 +114,11 @@ export const MOD_RULES: Rule[] = [
   [/^#% increased Warcry Speed$/i, has("warcry"), 1],
   [/^#% increased Totem Placement speed$/i, has("totem"), 1],
   // Critical hits
-  [/^#% increased Critical Hit Chance for Spells$/i, has("spell"), 2],
-  [/^#% increased Critical Spell Damage Bonus$/i, has("spell"), 1.5],
+  [/^#% increased Critical Hit Chance for Spells$/i, has("spell"), 1],
+  [/^#% increased Critical Spell Damage Bonus$/i, has("spell"), 0.5],
   [/^#% to Critical Hit Chance( for Attacks)?$/i, hits, 2],
   [/^#% increased Critical Hit Chance( for Attacks)?$/i, hits, 0.5],
-  [/^#% (increased|to) Critical Damage Bonus( for Attack Damage)?$/i, hits, 1.5],
+  [/^#% (increased|to) Critical Damage Bonus( for Attack Damage)?$/i, hits, 0.5],
   [/^Hits against you have #% increased Critical Damage Bonus$/i, always, -1],
   // Accuracy and projectiles
   [/^# to Accuracy Rating$/i, has("attack"), 2],
@@ -156,11 +163,12 @@ export const MOD_RULES: Rule[] = [
   [/^#% increased Curse (Magnitudes|Duration)$|^#% faster Curse Activation$/i, has("curse"), 1.5],
   [/^#% increased Effect of your Mark Skills$|^Mark Skills have #% increased (Skill Effect Duration|Use Speed)$/i, has("mark"), 1],
   [/^#% increased effect of Arcane Surge on you$/i, has("spell"), 0.5],
-  [/^Minions deal #% increased Damage( with Command Skills)?$/i, minions, 3],
-  [/^Minions have #% increased (maximum Life|Attack and Cast Speed)$/i, minions, 2],
-  [/^Minions have #% (to all Elemental Resistances|to Chaos Resistance|additional Physical Damage Reduction|increased Critical Hit Chance|increased Critical Damage Bonus|increased Area of Effect|increased Movement Speed|increased Immobilisation buildup)$/i, minions, 1],
+  [/^Minions deal #% increased Damage( with Command Skills)?$/i, minions, 1.5],
+  [/^Minions have #% increased (maximum Life|Attack and Cast Speed)$/i, minions, 1],
+  [/^Minions have #% (to all Elemental Resistances|to Chaos Resistance|additional Physical Damage Reduction|increased Critical Hit Chance|increased Critical Damage Bonus|increased Area of Effect|increased Movement Speed|increased Immobilisation buildup)$/i, minions, 0.5],
   [/^Minions Revive #% faster$/i, has("minion"), 1],
   [/^Companions (deal #% increased Damage|have #% increased maximum Life)$/i, has("companion"), 2],
+  [/^Allies in your Presence deal (#%|# to # added)/i, minions, 3],
   [/^Allies in your Presence (deal|have|Regenerate)/i, minions, 1],
   [/^(Offerings have #% increased Maximum Life|Offering Skills have #% increased Duration)$/i, has("offering"), 1],
   [/^(Shades have #% increased maximum Life|#% increased Shade duration|# to Shade Limit)$/i, has("minion"), 0.5],
@@ -185,26 +193,27 @@ export const MOD_RULES: Rule[] = [
   [/^#% of Skill Mana Costs Converted to Life Costs$/i, always, 0],
   [/^Skills have #% chance to not remove Charges but still count as consuming them$/i, always, 0.5],
   // Defence and recovery (life, resistances and attributes count as stats in gear verdicts; these weights are for jewels)
-  [/^#% increased (Evasion Rating|Armour|maximum Energy Shield|Energy Shield)$/i, (k, m) => k.has(/^eva/i.test(m[1]) ? "evasion" : /^arm/i.test(m[1]) ? "armour" : "energy shield"), 0.5],
+  [/^#% increased maximum Energy Shield$/i, has("energy shield"), 2.5],
+  [/^#% increased (Evasion Rating|Armour|Energy Shield)$/i, (k, m) => k.has(/^eva/i.test(m[1]) ? "evasion" : /^arm/i.test(m[1]) ? "armour" : "energy shield"), 0.5],
   [/^#% increased (Armour and Evasion|Armour and Energy Shield|Evasion and Energy Shield|Armour, Evasion and Energy Shield)$/i, has("armour", "evasion", "energy shield"), 0.5],
-  [/^#% increased maximum Life$/i, always, 1.5],
-  [/^#% to (all Elemental|Fire|Cold|Lightning|Chaos) Resistances?$|^#% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning|Chaos) Resistances$/i, always, 1],
+  [/^#% increased maximum Life$/i, always, 2],
+  [/^#% to (all Elemental|Fire|Cold|Lightning|Chaos) Resistances?$|^#% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning|Chaos) Resistances$/i, always, 1.8],
   [/^# to (Strength|Dexterity|Intelligence|all Attributes)( and (Strength|Dexterity|Intelligence))?$/i, always, 0.5],
   [/^#% to all Maximum Elemental Resistances$/i, always, 3],
   [/^#% to Maximum (Fire|Cold|Lightning) Resistance$/i, always, 2],
   [/^#% to Maximum Chaos Resistance$/i, always, 1.5],
-  [/^#% additional Physical Damage Reduction$/i, always, 2],
-  [/^#% increased Block chance$/i, has("shield"), 1.5],
-  [/^#% increased Armour, Evasion and Energy Shield from Equipped Shield$/i, has("shield"), 1],
+  [/^#% additional Physical Damage Reduction$/i, always, 0.5],
+  [/^#% increased Block chance$/i, has("shield"), 2],
+  [/^#% increased Armour, Evasion and Energy Shield from Equipped Shield$/i, has("shield"), 0.5],
   [/^#% increased Energy Shield from Equipped Focus$/i, has("focus"), 0.5],
   [/^#% of Armour also applies to Elemental Damage$/i, has("armour"), 1.5],
-  [/^Gain Deflection Rating equal to #% of Evasion Rating$/i, has("evasion"), 1.5],
+  [/^Gain Deflection Rating equal to #% of Evasion Rating$/i, has("evasion"), 0.5],
   [/^#% increased Energy Shield Recharge Rate$|^#% faster start of Energy Shield Recharge$/i, has("energy shield"), 1],
   [/^Add #% of maximum Energy Shield to your (Stun|Ailment) Threshold$/i, has("energy shield"), 0.5],
   [/^# to Stun Threshold$|^#% increased (Stun Threshold|Elemental Ailment Threshold|Freeze Threshold)$/i, always, 0.5],
   [/^#% increased Stun Threshold (if you haven't been Stunned Recently|while Parrying)$/i, always, 0.3],
   [/^#% of Damage taken Recouped as Life$/i, always, 1.5],
-  [/^#% of Damage is taken from Mana before Life$/i, always, 1.5],
+  [/^#% of Damage is taken from Mana before Life$/i, always, 2],
   [/^#% of Damage taken Recouped as Mana$/i, always, 0.5],
   [/^Leech(es)? #% of Physical (Attack )?Damage as Life$|^#% increased amount of Life Leeched$/i, has("attack"), 1.5],
   [/^Leech(es)? #% of Physical (Attack )?Damage as Mana$|^#% increased amount of Mana Leeched$/i, has("attack"), 0.5],

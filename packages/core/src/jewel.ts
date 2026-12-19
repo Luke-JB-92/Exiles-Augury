@@ -34,6 +34,10 @@ export interface JewelTarget {
   /** Unique jewels the guide socketed (PoB guides only: .build files can't name jewels). */
   uniques: string[];
 }
+/** What a jewel's roll is worth against a full gear roll, for mods only jewels have and PoB can't measure (shared ones run from 0.15 to 0.45: 12% of 40% projectile damage). */
+const JEWEL_ROLL = 0.3;
+/** Jewel-only mods whose rule weight was measured in PoB at the jewel's own roll, so they need no scaling. */
+const MEASURED = /Accuracy Rating|increased (Attack|Melee|Elemental|Global Physical) Damage$|Damage with (Bows|Crossbows|Daggers|Maces|Quarterstaves|Spears|Swords)$|Rare and Unique Enemies$|^Damage Penetrates|from Equipped (Shield|Focus)$/i;
 export interface JewelContext extends KeywordContext {
   /** Passive node kind (3 = jewel socket). */
   nodeKind?: (node: number) => number | undefined;
@@ -69,7 +73,7 @@ export function jewelTarget(character: Build | undefined, guide: Build | undefin
       const template = makeMod(low(texts[0]), "explicit").template;
       // A rule's weight is for the mod's best roll on any item; a jewel rolls smaller (+1% max res vs +5% on a shield).
       const top = Math.abs(+(/-?[\d.]+/.exec(texts[0].replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, "$2"))?.[0] ?? 0));
-      const scale = top && max[template] ? Math.min(1, top / max[template]) : 1;
+      const scale = top && max[template] > top ? top / max[template] : MEASURED.test(template) ? 1 : JEWEL_ROLL;
       return { affix: (a === "P" ? "prefix" : "suffix") as JewelWant["affix"], group, tags, template, text: show(texts.join(", ")), weight: texts.length === 1 ? jewelWeight(template, keywords) * scale : 0 };
     });
   const weights: Record<string, number> = {};

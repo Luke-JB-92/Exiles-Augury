@@ -192,7 +192,7 @@ describe("item verdicts", () => {
     });
     it("armour: computed for PoB items (base, flat, quality, %), read from the tooltip for copied ones", () => {
       const pobHelm = { ...item("Rarity: Magic\nRusted Greathelm\n", "Rusted Greathelm"), quality: 20, mods: [makeMod("+10 to Armour", "explicit"), makeMod("20% increased Armour", "explicit")] };
-      expect(itemDefences(pobHelm, [29, 0, 0])).toEqual({ armour: 55, evasion: 0, energyShield: 0 }); // (29+10) x 1.4
+      expect(itemDefences(pobHelm, [29, 0, 0])).toEqual({ armour: 55, evasion: 0, energyShield: 0, ward: 0 }); // (29+10) x 1.4
       const copied = item("Item Class: Helmets\nRarity: Normal\nRusted Greathelm\n--------\nArmour: 60 (augmented)\n--------\nItem Level: 8\n", "Rusted Greathelm");
       expect(itemDefences(copied, [29, 0, 0]).armour).toBe(60);
     });

@@ -1,4 +1,5 @@
 // The gear "paper doll" of the main window: one entry per slot, built from the ranker's gaps.
+import { hasThirdRing } from "./passives.js";
 import type { Build, Item, Mod } from "./types.js";
 import { DEFAULT_THRESHOLDS } from "./types.js";
 import { STAT_LABEL, makeMod, modContributions, modLabel, type StatKey } from "./mods.js";
@@ -126,7 +127,7 @@ export function gearDoll(ctx: RankContext, gaps: Gap[], gear: Recommendation[]):
   const t = { ...DEFAULT_THRESHOLDS, ...ctx.thresholds };
   const ch = ctx.character;
   const gd = ctx.stageBuild;
-  return DOLL_SLOTS.map((slot) => {
+  return [...DOLL_SLOTS, ...(hasThirdRing(ch) || hasThirdRing(gd) ? ["Ring 3"] : [])].map((slot) => {
     if (/^(Flask|Charm)/.test(slot)) return beltSlot(slot, ch, gd);
     const mine = ch.items[slot];
     const target = gd.items[slot];

@@ -1,3 +1,4 @@
+import { hasPassive, hasThirdRing } from "./passives.js";
 import type { JewelTarget } from "./jewel.js";
 import type { Build, GuideStage, Item, Mod, PriceIndex, Thresholds, TreeInfo } from "./types.js";
 import { DEFAULT_THRESHOLDS } from "./types.js";
@@ -203,7 +204,7 @@ export function detectGaps(ctx: RankContext): Gap[] {
   for (const pool of ["life", "energyShield"] as const) {
     const have = ch.stats[pool];
     const want = gd.stats[pool];
-    if (have === undefined || !want || (pool === "energyShield" && want < 100)) continue;
+    if (have === undefined || !want || (pool === "energyShield" && want < 100) || (pool === "life" && hasPassive(ch, "Chaos Inoculation"))) continue;
     const frac = (want - have) / want;
     if (frac <= t.lifeEsGapFraction) continue;
     const slot = bestSlotForStat(ch, gd, pool);
@@ -401,7 +402,9 @@ export function detectGaps(ctx: RankContext): Gap[] {
 function bestSlotForStat(ch: Build, gd: Build, key: StatKey): string {
   let best = RES_SLOTS[0];
   let bestScore = -Infinity;
-  for (const slot of RES_SLOTS) {
+  const normalBody = hasPassive(ch, "Smith's Masterwork"); // a Normal body armour has no mods
+  for (const slot of [...RES_SLOTS, ...(hasThirdRing(ch) ? ["Ring 3"] : [])]) {
+    if (normalBody && slot === "Body Armour") continue;
     const mine = ch.items[slot];
     const target = gd.items[slot];
     let score = 0;

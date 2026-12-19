@@ -73,14 +73,15 @@ function joinSearch(frags: string[], max: number): string {
 
 /**
  * Two searches from what the doll's slots still miss. key: survival gaps and the guide's required mods.
+ * life: false with Chaos Inoculation, which makes life useless.
  * levelling: those plus optional mods and the usual levelling stats, resistances merged into "resist".
  */
-export function vendorSearch(doll: DollSlot[], max = VENDOR_SEARCH_MAX): { key: string; levelling: string } {
+export function vendorSearch(doll: DollSlot[], max = VENDOR_SEARCH_MAX, life = true): { key: string; levelling: string } {
   const wants = doll.flatMap((d) => d.wants ?? []);
   const survival = wants.filter((w) => w.stat && w.required).map(fragOf);
   const required = wants.filter((w) => !w.stat && w.required).map(fragOf);
   const optional = wants.filter((w) => !w.required).map(fragOf);
   const key = joinSearch([...survival, ...required], max);
-  const broad = [...survival, "move.*sp", "max.*life", ...required, ...optional].map((f) => (/ res$/.test(f) ? "resist" : f));
+  const broad = [...survival, "move.*sp", ...(life ? ["max.*life"] : []), ...required, ...optional].map((f) => (/ res$/.test(f) ? "resist" : f));
   return { key, levelling: joinSearch(broad, max) };
 }

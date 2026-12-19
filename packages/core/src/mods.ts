@@ -38,8 +38,10 @@ export function makeMod(rawText: string, kind: ModKind): Mod {
 }
 
 /** Lower-case templates an armour piece's own defence numbers already contain. */
-export const FLAT_DEF = /^# to (armour|evasion rating|maximum energy shield)$/;
-export const LOCAL_DEF = /^#% increased (armour|evasion rating|energy shield|maximum energy shield|armour and evasion|armour and energy shield|evasion and energy shield|armour, evasion and energy shield)$/;
+/** The lines of a copied item that show its final defences. */
+export const DEF_PROPS = /^(Armour|Evasion Rating|Energy Shield|Runic Ward)$/;
+export const FLAT_DEF = /^# to (armour|evasion rating|maximum energy shield|maximum runic ward)$/;
+export const LOCAL_DEF = /^#% increased (armour|evasion rating|energy shield|maximum energy shield|runic ward|armour and evasion|armour and energy shield|evasion and energy shield|armour, evasion and energy shield)$/;
 
 export type StatKey =
   | "fireRes"

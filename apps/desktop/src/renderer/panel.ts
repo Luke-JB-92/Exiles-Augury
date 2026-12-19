@@ -7,6 +7,7 @@ export const PANEL: Record<string, [number, number, number, number]> = {
   "Weapon 2": [928, 42, 222, 436],
   Amulet: [773, 228, 119, 117],
   "Ring 1": [360, 357, 118, 120],
+  "Ring 3": [360, 228, 118, 120],
   "Body Armour": [515, 253, 222, 327],
   "Ring 2": [773, 357, 119, 120],
   Gloves: [255, 490, 223, 223],

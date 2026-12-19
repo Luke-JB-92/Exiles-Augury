@@ -1,6 +1,7 @@
 // Rune advisor: which rune (or soul core) to put in an item's empty or replaceable rune sockets.
 // Guides don't name runes (.build files have no gear), so each candidate is scored by putting it in the
 // item and asking the verdict how much better the item gets (weapon DPS, defences, resistances up to the cap).
+import { DEF_PROPS } from "./mods.js";
 import type { Item } from "./types.js";
 import type { CraftData, CraftStep } from "./craftPlan.js";
 import { makeMod, sameStat } from "./mods.js";
@@ -36,7 +37,7 @@ export function runeStep(item: Item, slot: string, ctx: VerdictContext, data: Cr
     for (const [name, key, req, lines] of data.runes) if (key === k && req <= level && (COMMON.test(name) || (owned[name] ?? 0) > 0) && !byName.has(name)) byName.set(name, lines);
   if (!byName.size) return undefined;
   // Copied armour shows its final defences; drop them so the rune's "% increased Armour" is computed in.
-  const props = Object.fromEntries(Object.entries(item.properties).filter(([k]) => !/^(Armour|Evasion Rating|Energy Shield)$/.test(k)));
+  const props = Object.fromEntries(Object.entries(item.properties).filter(([k]) => !DEF_PROPS.test(k)));
   const now: Item = { ...item, properties: props };
   const bare = item.mods.filter((m) => m.kind !== "rune");
   const scored = [...byName].map(([name, lines]) => {

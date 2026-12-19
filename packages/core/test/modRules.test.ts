@@ -23,7 +23,7 @@ describe("mod rules", () => {
     expect(modRuleWeight("# to Accuracy Rating", bow)).toBeGreaterThan(0);
     expect(modRuleWeight("# to Accuracy Rating", minion)).toBe(0);
     expect(modRuleWeight("Minions deal #% increased Damage", bow)).toBe(0);
-    expect(modRuleWeight("Minions deal #% increased Damage", minion)).toBe(3);
+    expect(modRuleWeight("Minions deal #% increased Damage", minion)).toBe(1.5);
     expect(modRuleWeight("Gain Deflection Rating equal to #% of Evasion Rating", bow)).toBeGreaterThan(0);
     expect(modRuleWeight("#% increased Freeze Duration on you", bow)).toBeLessThan(0);
     expect(modRuleWeight("#% increased Light Radius", bow)).toBe(0);

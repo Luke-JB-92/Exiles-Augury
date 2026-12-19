@@ -15,15 +15,17 @@ const builds = process.env.POB_BUILDS ?? join(process.env.USERPROFILE ?? "", "On
 const altBuilds = join(process.env.USERPROFILE ?? "", "Documents", "Path of Building (PoE2)", "Builds");
 /** Weight the verdict gives a top life roll in rule units (itemValue: about 18 points, RULE_UNIT 6). */
 const LIFE_WEIGHT = 3;
+/** On a ring these work on the whole character; on armour, where they roll, the verdict counts the item's own defences. */
+const LOCAL = /^#% increased (Armour|Evasion Rating|Energy Shield|Armour and Evasion|Armour and Energy Shield|Evasion and Energy Shield|Armour, Evasion and Energy Shield)$/;
 /** PoB effect below this (in weight units) counts as "PoB doesn't model it". */
 const SEEN = 0.3;
 
 /** Top roll of each craftable mod template, as PoB's own mod text. */
 function topRolls(data: CraftData): Map<string, string> {
   const best = new Map<string, [number, string]>();
-  for (const [, , , , lines] of data.mods) {
-    if (lines.length !== 1) continue;
-    const text = lines[0].replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (_, a, b) => (Math.abs(+b) >= Math.abs(+a) ? b : a));
+  // Every line, like modMaxima(): a weight is the value of the highest roll the app knows.
+  for (const line of data.mods.flatMap((m) => m[4])) {
+    const text = line.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (_, a, b) => (Math.abs(+b) >= Math.abs(+a) ? b : a));
     const t = makeMod(text, "explicit").template;
     const v = Math.abs(+(/-?[\d.]+/.exec(text)?.[0] ?? 0));
     if (!best.has(t) || v > best.get(t)![0]) best.set(t, [v, text]);
@@ -52,7 +54,7 @@ it("mod weights agree with Path of Building", () => {
     const ehpScale = life ? LIFE_WEIGHT / life : 0;
     const lines: string[] = [];
     for (const [t, r] of res) {
-      if (!hasModRule(t)) continue;
+      if (!hasModRule(t) || LOCAL.test(t)) continue;
       const pob = 10 * Math.log(1 + r.dps) + ehpScale * r.ehp;
       const ours = modRuleWeight(t, k);
       const seen = Math.abs(pob) >= SEEN;

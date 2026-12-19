@@ -152,7 +152,7 @@ export function parseItemText(text: string, opts: ItemTextOptions = {}): Item {
       }
       if (l === "Requirements:") continue;
       if (/^(Level|Str|Dex|Int|Strength|Dexterity|Intelligence): /.test(l)) continue; // older requirement block
-      if (/^(Place into|Right click|Right-click|Can be used|Travel to|Shift click|Ctrl click|Select a|Use on|Can only)/.test(l)) continue;
+      if (/^(Place into|Right click|Right-click|Can be used|Travel to|Shift click|Ctrl click|Select a|Use on|Can only|Used automatically)/.test(l)) continue;
 
       // A mod line.
       let kind: ModKind | null = modKind;
@@ -162,7 +162,8 @@ export function parseItemText(text: string, opts: ItemTextOptions = {}): Item {
         kind = TAG_KIND[tag[1]];
         body = l.slice(0, tag.index);
       }
-      if (!kind) kind = isUnique ? "unique" : "explicit";
+      // A charm's trigger ("Used when you become Frozen") belongs to its base; a plain Ctrl+C doesn't tag it.
+      if (!kind) kind = /^Used when /.test(body) ? "implicit" : isUnique ? "unique" : "explicit";
       if (!/\d|^[A-Z]/.test(body)) {
         unknown.push(l);
         continue;

@@ -4,6 +4,8 @@ import {
   encodePobCode,
   parsePobXml,
   slotsForItem,
+  hasPassive,
+  hasThirdRing,
   type Item,
   DEFAULT_THRESHOLDS,
   describeBuild,
@@ -565,7 +567,7 @@ export class Engine {
   }
 
 
-  /** Gear check: a copied equipment item goes into its slot (rings: Ring 1, then Ring 2). */
+  /** Gear check: a copied equipment item goes into its slot (rings: Ring 1, then Ring 2, then a third slot if there is one). */
   private equipItem(text: string) {
     let item: Item;
     try {
@@ -575,6 +577,7 @@ export class Engine {
       return this.emit();
     }
     const slots = slotsForItem(item, baseClass(item.baseType)).filter((s) => !/^(Flask|Charm)/.test(s));
+    if (slots[0] === "Ring 1" && hasThirdRing(this.character)) slots.push("Ring 3");
     if (!slots.length) {
       this.hint = `Gear check: ${item.name ?? item.baseType} is not equipment for the 9 gear slots; skipped.`;
       return this.emit();
@@ -704,7 +707,7 @@ export class Engine {
       const r = rank(ctx);
       ranking = { activities: r.activities, gear: r.gear };
       doll = gearDoll(ctx, r.gaps, r.gear);
-      vendor = vendorSearch(doll);
+      vendor = vendorSearch(doll, undefined, !hasPassive(this.character, "Chaos Inoculation"));
       core = coreBuild(ctx);
       for (const d of doll) {
         const mine = ctx.character.items[d.slot];

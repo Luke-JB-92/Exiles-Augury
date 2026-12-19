@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { itemVerdict, jewelTarget, jewelWeight, parseItemText, type Build, type CraftData } from "../src/index.js";
 import craftJson from "../../data/generated/crafting.json";
+import { skillTags, skillWeapons } from "../../data/src/index.js";
+import gemsJson from "../../data/generated/gems.json";
 
 const data = craftJson as unknown as CraftData;
 const jewel = (base: string, rarity: string, mods: string[], name = "Gloom Eye") =>
@@ -59,6 +61,42 @@ describe("jewel verdicts", () => {
   });
   it("no socket yet: KEEP a good one for later", () => {
     expect(ask(good, build()).headline).toBe("KEEP: for your first jewel socket");
+  });
+  it("a small starter jewel: KEEP while the guide has more sockets than you, not with every socket filled", () => {
+    const starter = jewel("Emerald", "Magic", ["11% increased Projectile Damage", "2% increased Attack Speed"]);
+    const guide = build({ passives: [SOCKET, SOCKET + 1] });
+    const v = ask(starter, build(), guide);
+    expect(v.headline).toBe("KEEP: for your first jewel socket");
+    expect(v.reasons).toEqual(["Your guide's tree for this stage has 2 jewel sockets, you have none yet", "+ 11% increased Projectile Damage", "+ 2% increased Attack Speed"]);
+    const one = build({ passives: [SOCKET], jewels: [{ node: SOCKET, item: good }] });
+    expect(ask(starter, one, guide).headline).toBe("KEEP: for your next jewel socket");
+    expect(ask(starter, one).headline).not.toMatch(/^KEEP/);
+    expect(ask(bad, build(), guide).verdict).toBe("Disenchant");
+  });
+  it("damage of one side skill (Herald) is no top want", () => {
+    const k = ["attack", "cold", "projectile", "bows", "herald", "fragment"];
+    expect(jewelWeight("Herald Skills deal #% increased Damage", k)).toBeLessThan(jewelWeight("#% increased Projectile Damage", k));
+  });
+  it("any main skill: the top prefix fits the skill, and every jewel mod that helps it is worth a keep", () => {
+    const real = { skillTags, skillWeapons };
+    const names = Object.entries((gemsJson as { gems: Record<string, string> }).gems).filter(([id]) => !/Support/.test(id)).map(([, n]) => n);
+    const skills = [...new Set(names)].filter((n) => skillTags(n)?.some((t) => ["attack", "spell", "minion"].includes(t)));
+    expect(skills.length).toBeGreaterThan(300);
+    const done = new Set<string>();
+    for (const n of skills) {
+      const key = [...skillTags(n)!].sort().join();
+      if (done.has(key)) continue;
+      done.add(key);
+      const ch = build({ mainSkill: n, items: {} });
+      const t = jewelTarget(ch, undefined, data, real)!;
+      const top = t.wants.find((w) => w.affix === "prefix")!.template;
+      const tags = skillTags(n)!;
+      expect(`${n}: ${top}`).toMatch(tags.includes("minion") ? /Minions deal|Shapeshifted/ : tags.includes("totem") ? /Totem|Penetrates|Area of Effect/ : /Damage|Area of Effect|Penetrates|Accuracy/);
+      for (const template of Object.keys(t.weights)) {
+        const j = { ...jewel("Emerald", "Magic", []), mods: [{ text: template, template, kind: "explicit" as const, values: [1] }] };
+        expect(itemVerdict(j, { character: ch, jewel: t }).headline).toBe("KEEP: for your first jewel socket");
+      }
+    }
   });
   it("a white jewel of the right colour is a craft base", () => {
     const ch = build({ passives: [SOCKET], jewels: [{ node: SOCKET, item: good }] });

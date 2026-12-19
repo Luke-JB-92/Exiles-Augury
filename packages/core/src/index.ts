@@ -1,5 +1,6 @@
 export * from "./types.js";
 export * from "./mods.js";
+export * from "./passives.js";
 export * from "./pob.js";
 export * from "./itemText.js";
 export * from "./guide.js";

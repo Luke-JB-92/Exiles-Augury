@@ -132,10 +132,11 @@ export function armourExtra(baseType: string): BaseInfo["x"] {
   return bases[baseType]?.x ?? bases[resolveBase(baseType) ?? ""]?.x;
 }
 
-/** Flask or charm base: its subType (Life / Mana) and PoB's numbers, or undefined. */
-export function flaskBase(baseType: string): { subType?: string; f: number[] } | undefined {
-  const b = bases[baseType] ?? bases[resolveBase(baseType) ?? ""];
-  return b?.f && { subType: b.subType, f: b.f };
+/** Flask or charm base: its plain name, subType (Life / Mana) and PoB's numbers, or undefined. */
+export function flaskBase(baseType: string): { name: string; subType?: string; f: number[] } | undefined {
+  const name = bases[baseType] ? baseType : resolveBase(baseType) ?? "";
+  const b = bases[name];
+  return b?.f && { name, subType: b.subType, f: b.f };
 }
 
 /** Mods with prefix/suffix and tiers, and the essences, for the crafting tab (PoB data). */

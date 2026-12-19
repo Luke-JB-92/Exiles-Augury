@@ -20,7 +20,7 @@ export type CraftKind = "weapon" | "caster" | "armour" | "jewellery";
 export function craftKind(slotOrClass: string | undefined, baseType: string): CraftKind | undefined {
   const s = `${slotOrClass ?? ""} ${baseType}`;
   if (/\b(Wand|Staff|Staves|Sceptre)s?\b/.test(s)) return "caster";
-  if (/Weapon|Bow|Crossbow|Quarterstave|Quarterstaff|Mace|Sword|Axe|Spear|Flail|Dagger|Claw/.test(s)) return "weapon";
+  if (/Weapon|Bow|Crossbow|Quarterstave|Quarterstaff|Mace|Sword|Axe|Spear|Flail|Dagger|Claw|\bTraps?\b/.test(s)) return "weapon";
   if (/Ring|Amulet|Belt/.test(s)) return "jewellery";
   if (/Helmet|Body|Armour|Gloves|Boots|Shield|Buckler/.test(s)) return "armour";
   return undefined;

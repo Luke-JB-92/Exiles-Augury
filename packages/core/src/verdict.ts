@@ -1,7 +1,8 @@
 import type { Build, Item, PriceIndex, Thresholds } from "./types.js";
-import { judgeCharm, judgeFlask, type FlaskBase } from "./flask.js";
+import { judgeCharm, judgeFlask, type FlaskBase, type FlaskJudgement } from "./flask.js";
 import { DEFAULT_THRESHOLDS } from "./types.js";
-import { FLAT_DEF, LOCAL_DEF, STAT_LABEL, isSceptre, itemContributions, makeMod, modContributions, sameStat, type StatKey } from "./mods.js";
+import { DEF_PROPS, FLAT_DEF, LOCAL_DEF, STAT_LABEL, isSceptre, itemContributions, makeMod, modContributions, sameStat, type StatKey } from "./mods.js";
+import { hasPassive, hasThirdRing, type PassiveName } from "./passives.js";
 import { modWeight, formatEx } from "./rank.js";
 import { slotsForItem } from "./trade.js";
 import { explicitMods } from "./itemText.js";
@@ -80,21 +81,31 @@ export interface VerdictContext {
   jewel?: JewelTarget;
 }
 
-const TWO_HAND = new Set(["Bow", "Crossbow", "Staff", "Talisman", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword"]);
+const TWO_HAND = new Set(["Bow", "Crossbow", "Staff", "Talisman", "Trap", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword"]);
 const GIANTS_BLOOD_WEAPONS = new Set(["Two Hand Axe", "Two Hand Mace", "Two Hand Sword"]);
-/** Keystone nodes in PoB's 1.0 tree. */
-const KEYSTONE = { "Giant's Blood": 32349, "Chaos Inoculation": 56349, "Resolute Technique": 44017, "Blood Magic": 51749 };
-function hasKeystone(b: Build | undefined, name: keyof typeof KEYSTONE): boolean {
-  if (!b) return false;
-  return b.passives.includes(KEYSTONE[name]) || !!b.passiveSteps?.some((p) => p.name === name) || Object.values(b.items).some((i) => i.mods.some((m) => m.text === name));
-}
-const giantsBlood = (b: Build | undefined) => hasKeystone(b, "Giant's Blood");
+const giantsBlood = (b: Build | undefined) => hasPassive(b, "Giant's Blood");
+/** Passives that let an off-hand item go with a two-handed weapon. The first two halve what it gives. */
+const PAIRS: [PassiveName, string, string][] = [["Arcane Archery", "Bow", "Wand"], ["Instruments of Power", "Staff", "Focus"], ["Lord of the Wilds", "Talisman", "Sceptre"]];
+const pairing = (two: string | undefined, off: string | undefined, ...builds: (Build | undefined)[]) => PAIRS.find(([name, t, o]) => t === two && o === off && builds.some((b) => hasPassive(b, name)));
 /** Mods a keystone makes useless for the character (not those of minions and allies, or that turn the stat into another). */
 const OTHERS = /Minion|Companion|Allies|Totem|Offering|Shades/;
-const DEAD_MODS: [keyof typeof KEYSTONE, (t: string) => boolean][] = [
+const SPIRIT = (t: string) => /^(# to|#% increased) Spirit$/.test(t);
+const RECHARGE = (t: string) => /Energy Shield Recharge/.test(t);
+const DEAD_MODS: [PassiveName, (t: string) => boolean][] = [
   ["Chaos Inoculation", (t) => (/\bLife\b/.test(t) && !/Energy Shield|\bMana\b/.test(t)) || t === "#% to Chaos Resistance"],
   ["Blood Magic", (t) => /\bMana\b/.test(t) && !/\bLife\b|Energy Shield/.test(t)],
   ["Resolute Technique", (t) => /\bCritical (Hit Chance|Damage Bonus)\b/.test(t) && !/against you/i.test(t)],
+  ["Vaal Pact", (t) => /^# Life Regeneration|^(Gain|Grants) # Life per|^#% increased Life Regeneration|^Recover #% of maximum Life|Recouped as Life$/.test(t)],
+  ["Zealot's Oath", RECHARGE],
+  ["Scarred Faith", RECHARGE],
+  ["Eternal Youth", RECHARGE],
+  ["Embrace the Night", SPIRIT],
+  ["Lead me through Grace...", SPIRIT],
+];
+/** What a passive does to a slot that no number here covers. */
+const SLOT_NOTES: [PassiveName, RegExp, string][] = [
+  ["Necromantic Talisman", /^Amulet/, "Necromantic Talisman: your minions get this amulet's mods, not you, so decide yourself"],
+  ["Way of the Stonefist", /^Gloves/, "Way of the Stonefist turns glove mods into stronger ones, so this is only a rough comparison"],
 ];
 
 /** How the build's main skill deals damage: attacks use the weapon's damage, spells their own, minions and buffs neither. Undefined when unknown. */
@@ -102,7 +113,8 @@ function dealsBy(ctx: VerdictContext): "attack" | "spell" | "other" | undefined 
   const skill = ctx.stageBuild?.mainSkill ?? ctx.character?.mainSkill;
   if (!skill) return undefined;
   const tags = ctx.skillTags?.(skill);
-  if (ctx.skillWeapons?.(skill)?.length || tags?.includes("attack")) return "attack";
+  if (tags?.includes("attack")) return "attack";
+  if (ctx.skillWeapons?.(skill)?.length && !tags?.includes("minion")) return "attack";
   return !tags ? undefined : tags.includes("minion") ? "other" : tags.includes("spell") ? "spell" : undefined;
 }
 
@@ -123,7 +135,7 @@ function shieldDamage(item: Item, old: Item | undefined, ctx: VerdictContext): {
   const skill = shieldSkill(ctx);
   if (!skill || !isShield(item, ctx) || !isShield(old, ctx)) return undefined;
   const hit = (x: Item) => {
-    const d = itemDefences(x, ctx.defenceBase?.(x.baseType) ?? [0, 0, 0]);
+    const d = defencesOf(x, ctx);
     return ctx.shieldHit!(skill, gemLevel(ctx) || 10, d.armour, d.evasion)!;
   };
   return { r: hit(item) / hit(old!), skill };
@@ -140,7 +152,7 @@ export function otherSkillsCant(item: Item, ctx: VerdictContext): string[] {
     .filter((n) => n !== main && ctx.skillWeapons!(n)?.length && !ctx.skillWeapons!(n)!.includes("None") && !ctx.skillWeapons!(n)!.includes(type))
     .map((n) => `- ${n} (also in your build) can't use a ${type.toLowerCase()}`);
 }
-const WEAPON_TYPES = new Set(["Bow", "Claw", "Crossbow", "Dagger", "Flail", "One Hand Axe", "One Hand Mace", "One Hand Sword", "Spear", "Staff", "Talisman", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Wand", "Sceptre"]);
+const WEAPON_TYPES = new Set(["Bow", "Claw", "Crossbow", "Dagger", "Flail", "One Hand Axe", "One Hand Mace", "One Hand Sword", "Spear", "Staff", "Talisman", "Trap", "Two Hand Axe", "Two Hand Mace", "Two Hand Sword", "Wand", "Sceptre"]);
 
 /**
  * Why the guide's main skill can't use this weapon, or undefined when it can (or nothing is known).
@@ -148,21 +160,30 @@ const WEAPON_TYPES = new Set(["Bow", "Claw", "Crossbow", "Dagger", "Flail", "One
  */
 export function wrongWeapon(item: Item, ctx: VerdictContext): string | undefined {
   const skill = ctx.stageBuild?.mainSkill ?? ctx.character?.mainSkill;
+  const both = [ctx.character, ctx.stageBuild];
   const type = ctx.baseClass;
   const gated = skill ? ctx.skillWeapons?.(skill) : undefined;
-  const needs = gated?.length && !gated.includes("None") ? gated : undefined;
+  const anyWeapon = !!skill && !!ctx.weaponBase?.(item.baseType) && !!ctx.skillTags?.(skill)?.includes("grenade") && both.some((b) => hasPassive(b, "Trarthan Ingenuity"));
+  const needs = gated?.length && !gated.includes("None") && !anyWeapon ? gated : undefined;
   if (!type) return undefined;
+  if (type === "Body Armour" && item.rarity !== "Normal" && hasPassive(ctx.character, "Smith's Masterwork")) return "Smith's Masterwork: you can only wear a Normal body armour";
+  const hand = WEAPON_TYPES.has(type) || /^(Quiver|Shield|Focus)$/.test(type);
+  const worn = ctx.character?.items;
+  if (hand && worn && !worn["Weapon 1"] && !worn["Weapon 2"] && hasPassive(ctx.character, "Hollow Palm Technique")) return "Hollow Palm Technique needs both hands empty";
+  if (WEAPON_TYPES.has(type) && gated?.length === 1 && gated[0] === "None") return `${skill} needs an empty main hand: a ${type.toLowerCase()} would stop it`;
   if (shieldSkill(ctx)) {
     if (type === "Focus" || type === "Quiver") return `${skill} needs a shield: it can't use this ${type.toLowerCase()}`;
     if (TWO_HAND.has(type) && !(GIANTS_BLOOD_WEAPONS.has(type) && [ctx.character, ctx.stageBuild].some(giantsBlood))) return `${skill} needs a shield: this ${type.toLowerCase()} leaves no hand for it`;
   }
   // PoB calls caster staves and quarterstaves both "Staff"; only a quarterstaff has weapon damage.
   if (type === "Staff" && needs?.includes("Staff") && ctx.weaponBase && !ctx.weaponBase(item.baseType)) return `${skill} needs a quarterstaff: it can't use this caster staff`;
+  const held = ctx.character?.items["Weapon 1"] ?? ctx.stageBuild?.items["Weapon 1"];
+  const holds = held && ctx.classOf?.(held.baseType);
+  if (!(type === "Sceptre" && item.rarity === "Unique") && pairing(holds, type, ...both)) return undefined;
   if (WEAPON_TYPES.has(type)) return skill && needs && !needs.includes(type) ? `${skill} needs a ${needs.map((n) => n.toLowerCase()).join(" or ")}: it can't use this ${type.toLowerCase()}` : undefined;
   if (type !== "Quiver" && type !== "Shield" && type !== "Focus") return undefined;
   // Off-hand: what the main hand holds is what the main skill needs, else the equipped (or guide's) main-hand weapon.
-  const held = ctx.character?.items["Weapon 1"] ?? ctx.stageBuild?.items["Weapon 1"];
-  const main = needs ?? (held && ctx.classOf?.(held.baseType) ? [ctx.classOf(held.baseType)!] : undefined);
+  const main = needs ?? (holds ? [holds] : undefined);
   if (!main) return undefined;
   const what = needs && skill ? skill : `your ${main[0].toLowerCase()}`;
   // Giant's Blood (keystone or unique mod): two-handed axes, maces and swords go in one hand, so a shield fits.
@@ -216,13 +237,15 @@ export function spellPower(item: Item | undefined, inc: number): number {
 const CASTER = /^(Wand|Staff|Sceptre|Focus)$/;
 /** Does this item's spell power count: a caster weapon or focus, unless the main skill is known not to be a spell. */
 const spellItem = (item: Item, ctx: VerdictContext, cls?: string) => !!cls && CASTER.test(cls) && !ctx.weaponBase?.(item.baseType) && [undefined, "spell"].includes(dealsBy(ctx));
-/** Does weapon damage count: not for spells, minions and buffs. */
-const weaponCounts = (ctx: VerdictContext) => [undefined, "attack"].includes(dealsBy(ctx)) && !shieldSkill(ctx);
+/** Does weapon damage count: not for spells, buffs and minions, except minions that fight with your weapon (Manifest Weapon). */
+const weaponCounts = (ctx: VerdictContext) => ([undefined, "attack"].includes(dealsBy(ctx)) || !!ctx.skillWeapons?.(mainSkillOf(ctx) ?? "")?.length) && !shieldSkill(ctx);
 
 export interface Defences {
   armour: number;
   evasion: number;
   energyShield: number;
+  /** Runic ward (runeforged bases). */
+  ward: number;
 }
 /**
  * An armour piece's defences. Copied items show the final numbers (with quality) as properties; PoB
@@ -233,26 +256,37 @@ export function itemDefences(item: Item, base: readonly number[]): Defences {
     const n = parseInt((item.properties[k] ?? "").replace(/\D/g, ""), 10);
     return Number.isNaN(n) ? undefined : n;
   };
-  const shown = { armour: prop("Armour"), evasion: prop("Evasion Rating"), energyShield: prop("Energy Shield") };
-  if (shown.armour !== undefined || shown.evasion !== undefined || shown.energyShield !== undefined)
-    return { armour: shown.armour ?? 0, evasion: shown.evasion ?? 0, energyShield: shown.energyShield ?? 0 };
-  const flat = [base[0] ?? 0, base[1] ?? 0, base[2] ?? 0];
-  const inc = [0, 0, 0];
-  const names = ["armour", "evasion", "energy shield"];
+  const shown = { armour: prop("Armour"), evasion: prop("Evasion Rating"), energyShield: prop("Energy Shield"), ward: prop("Runic Ward") };
+  if (Object.values(shown).some((v) => v !== undefined))
+    return { armour: shown.armour ?? 0, evasion: shown.evasion ?? 0, energyShield: shown.energyShield ?? 0, ward: shown.ward ?? 0 };
+  const flat = [base[0] ?? 0, base[1] ?? 0, base[2] ?? 0, base[3] ?? 0];
+  const inc = [0, 0, 0, 0];
+  const names = ["armour", "evasion", "energy shield", "runic ward"];
   for (const m of item.mods) {
     const t = lc(m);
-    const f = /^# to (armour|evasion rating|maximum energy shield)$/.exec(t);
-    if (f) flat[f[1].startsWith("armour") ? 0 : f[1].startsWith("evasion") ? 1 : 2] += m.values[0];
+    const f = /^# to (armour|evasion rating|maximum energy shield|maximum runic ward)$/.exec(t);
+    if (f) flat[names.findIndex((n) => f[1].includes(n))] += m.values[0];
     const p = /^#% increased (.+)$/.exec(t);
     if (p) names.forEach((n, i) => (p[1].includes(n) && !p[1].includes("maximum") ? (inc[i] += m.values[0]) : 0));
   }
-  const [a, e, es] = flat.map((x, i) => Math.round(x * (1 + ((item.quality ?? 0) + inc[i]) / 100)));
-  return { armour: a, evasion: e, energyShield: es };
+  const [a, e, es, w] = flat.map((x, i) => Math.round(x * (1 + ((item.quality ?? 0) + inc[i]) / 100)));
+  return { armour: a, evasion: e, energyShield: es, ward: w };
 }
-const NO_DEF: Defences = { armour: 0, evasion: 0, energyShield: 0 };
+/** An armour piece's defences as this character gets them: some keystones and ascendancies convert or multiply them. */
+function defencesOf(item: Item, ctx: VerdictContext): Defences {
+  const d = itemDefences(item, ctx.defenceBase?.(item.baseType) ?? []);
+  const has = (n: PassiveName) => hasPassive(ctx.character, n);
+  const cls = ctx.classOf?.(item.baseType) ?? "";
+  if (cls === "Body Armour" && has("Stone Skin")) d.armour = Math.round(d.armour * 1.5);
+  if (has("Stalking Panther")) d.evasion = Math.round(d.evasion * (cls === "Body Armour" ? 0.5 : /^(Helmet|Gloves|Boots)$/.test(cls) ? 2 : 1));
+  return has("Iron Reflexes") ? { ...d, armour: d.armour + d.evasion, evasion: 0 } : d;
+}
+const NO_DEF: Defences = { armour: 0, evasion: 0, energyShield: 0, ward: 0 };
+/** What a base is named after; any of them can be runeforged (ward on top). */
 const DEF_KEYS: (keyof Defences)[] = ["armour", "evasion", "energyShield"];
+const ALL_DEF: (keyof Defences)[] = [...DEF_KEYS, "ward"];
 
-const DEF_LABEL: Record<keyof Defences, string> = { armour: "armour", evasion: "evasion", energyShield: "energy shield" };
+const DEF_LABEL: Record<keyof Defences, string> = { armour: "armour", evasion: "evasion", energyShield: "energy shield", ward: "runic ward" };
 const ARMOUR_SLOTS = ["Helmet", "Body Armour", "Gloves", "Boots", "Weapon 2"];
 /** Off-type defences still mitigate hits: half of what the guide's own type is worth. */
 const OFF_TYPE = 0.5;
@@ -326,7 +360,7 @@ function extras(item: Worn | undefined, ctx: VerdictContext): { block: number; s
   for (const x of [item, item?.off]) {
     const e = x && ctx.armourExtra?.(x.baseType);
     if (!e) continue;
-    out.block += e[0] * (1 + x.mods.reduce((s, m) => s + (INC_BLOCK.test(lc(m)) ? (m.values[0] ?? 0) : 0), 0) / 100);
+    out.block += (e[0] && hasPassive(ctx.character, "Renly's Training") ? 35 : e[0]) * (1 + x.mods.reduce((s, m) => s + (INC_BLOCK.test(lc(m)) ? (m.values[0] ?? 0) : 0), 0) / 100);
     out.slow += e[1];
   }
   return out;
@@ -368,11 +402,12 @@ function baseScore(item: Item, old: Item | undefined, ctx: VerdictContext, cls?:
   {
     const nb = ctx.defenceBase?.(item.baseType);
     const ob = old && ctx.defenceBase?.(old.baseType);
-    const n = nb ? itemDefences(item, nb) : looseDefences(item);
-    const o = ob && old ? itemDefences(old, ob) : looseDefences(old);
+    const n = nb ? defencesOf(item, ctx) : looseDefences(item, ctx);
+    const o = ob && old ? defencesOf(old, ctx) : looseDefences(old, ctx);
     const g = guideDefTypes(slot, ctx);
     const tot = charDefences(ctx);
-    for (const k of DEF_KEYS) if (n[k] || o[k]) s += (g && !g.has(k) ? OFF_TYPE : 1) * defScore(k, n[k], o[k], tot?.[k], ctx);
+    for (const k of ALL_DEF) if (n[k] || o[k]) s += (g && k !== "ward" && !g.has(k) ? OFF_TYPE : 1) * defScore(k, n[k], o[k], tot?.[k], ctx);
+    if (slot === "Body Armour" && hasPassive(ctx.character, "Crimson Power")) s += (n.energyShield - o.energyShield) * VALUE_WEIGHT.life!; // it gives that much life too
   }
   s -= spiritLoss(item, old, ctx);
   const atk = attackChange(item, old, ctx);
@@ -399,30 +434,44 @@ function charDefences(ctx: VerdictContext): Defences | undefined {
   if (!ch) return undefined;
   const sum = { ...NO_DEF };
   for (const it of Object.values(ch.items)) {
-    const b = ctx.defenceBase?.(it.baseType);
-    if (!b) continue;
-    const d = itemDefences(it, b);
-    for (const k of DEF_KEYS) sum[k] += d[k];
+    if (!ctx.defenceBase?.(it.baseType)) continue;
+    const d = defencesOf(it, ctx);
+    for (const k of ALL_DEF) sum[k] += d[k];
   }
-  return { armour: ch.stats.armour ?? sum.armour, evasion: ch.stats.evasion ?? sum.evasion, energyShield: ch.stats.energyShield ?? sum.energyShield };
+  return { ward: sum.ward, armour: ch.stats.armour ?? sum.armour, evasion: ch.stats.evasion ?? sum.evasion, energyShield: ch.stats.energyShield ?? sum.energyShield };
+}
+/** How much more energy shield the character has than its gear shows: "% increased" from the passive tree scales every point. */
+function esFactor(ctx: VerdictContext): number {
+  const ch = ctx.character;
+  if (!ch?.statsFromPob || !ch.stats.energyShield) return 1;
+  let gear = 0;
+  for (const i of Object.values(ch.items)) gear += ctx.defenceBase?.(i.baseType) ? itemDefences(i, ctx.defenceBase(i.baseType)!).energyShield : (itemContributions(i).energyShield ?? 0);
+  return gear < 50 ? 1 : Math.max(1, Math.min(3, ch.stats.energyShield / gear));
+}
+/** Points per point of a stat for this character. */
+function statWeight(k: StatKey, ctx: VerdictContext): number {
+  const has = (n: PassiveName) => hasPassive(ctx.character, n);
+  if (k === "energyShield") return esFactor(ctx) * (has("Eldritch Battery") ? statWeight("mana", ctx) : VALUE_WEIGHT[has("Chaos Inoculation") ? "life" : k]!);
+  return VALUE_WEIGHT[k === "mana" && has("Mind Over Matter") ? "life" : k] ?? 0.5; // resistances: 0.5
 }
 /**
- * Swapping o for n of one defence, relative to the character's total, so 19 evasion stays small next to 138 life.
+ * Swapping o for n of one defence. Energy shield and ward are a pool like life, so every point counts. Armour and evasion are relative to the character's total, so 19 evasion stays small next to 138 life.
  * The floor (15 per level) keeps low totals from turning a few points into a big change.
  */
 function defScore(k: keyof Defences, n: number, o: number, total: number | undefined, ctx: VerdictContext): number {
-  if (k === "energyShield" && hasKeystone(ctx.character, "Chaos Inoculation")) return (n - o) * VALUE_WEIGHT.life!; // it is the life pool
+  if (k === "energyShield") return (n - o) * statWeight(k, ctx);
+  if (k === "ward") return (n - o) * VALUE_WEIGHT.energyShield!;
   const t = Math.max(total ?? o, o);
   const c = 15 * Math.max(1, ctx.character?.level ?? 1);
   return 25 * Math.log((t - o + n + c) / (t + c));
 }
 
 /** Flat armour and evasion on jewellery and belts (no base defences; energy shield counts as a stat). */
-function looseDefences(item: Item | undefined): Defences {
+function looseDefences(item: Item | undefined, ctx: VerdictContext): Defences {
   const d = { ...NO_DEF };
   for (const m of item?.mods ?? []) {
     const f = /^# to (armour|evasion rating)$/.exec(lc(m));
-    if (f) d[f[1] === "armour" ? "armour" : "evasion"] += m.values[0];
+    if (f) d[f[1] === "armour" || hasPassive(ctx.character, "Iron Reflexes") ? "armour" : "evasion"] += m.values[0];
   }
   return d;
 }
@@ -512,7 +561,7 @@ function levelDamage(n: number, ctx: VerdictContext): { r: number; skill: string
   const have = gemLevel(ctx);
   if (!skill || !have) return undefined;
   const worn = ctx.character?.items["Weapon 2"];
-  const d = worn && isShield(worn, ctx) ? itemDefences(worn, ctx.defenceBase?.(worn.baseType) ?? [0, 0, 0]) : NO_DEF;
+  const d = worn && isShield(worn, ctx) ? defencesOf(worn, ctx) : NO_DEF;
   const hit = (lv: number) => ctx.shieldHit?.(skill, lv, d.armour, d.evasion) ?? ctx.skillDamage?.(skill, lv);
   const now = hit(have);
   return now ? { r: hit(have + n)! / now, skill } : undefined;
@@ -602,12 +651,15 @@ function attackChange(item: Item, old: Item | undefined, ctx: VerdictContext): {
 function attackHit(ctx: VerdictContext): number | undefined {
   const ch = ctx.character;
   const skill = ctx.stageBuild?.mainSkill ?? ch?.mainSkill;
-  if (ctx.skillWeapons && !(skill && ctx.skillWeapons(skill)?.length)) return undefined;
+  if (ctx.skillWeapons && (!skill || dealsBy(ctx) !== "attack")) return undefined;
   const w = ch?.items["Weapon 1"];
   const b = w && ctx.weaponBase?.(w.baseType);
   const dps = b ? weaponDps(w, b) : undefined;
   // shortcut: DPS / base attack speed still includes crit and attack speed mods, so the % is a little low; fine for ranking.
-  return dps && b?.[4] ? dps / b[4] : undefined;
+  if (dps && b?.[4]) return dps / b[4];
+  // shortcut: unarmed (concoctions, Hollow Palm) hits are taken as about a plain one-handed weapon of that level.
+  const unarmed = !w && (ctx.skillWeapons?.(skill ?? "")?.includes("None") || hasPassive(ch, "Hollow Palm Technique"));
+  return unarmed ? Math.max(5, ch?.level ?? 1) : undefined;
 }
 
 function baseReasons(item: Item, old: Item | undefined, ctx: VerdictContext, cls?: string, slot?: string): { w: number; line: string }[] {
@@ -631,10 +683,10 @@ function baseReasons(item: Item, old: Item | undefined, ctx: VerdictContext, cls
   const nb = db?.(item.baseType);
   const ob = old && db?.(old.baseType);
   {
-    const n = nb ? itemDefences(item, nb) : looseDefences(item);
-    const o = ob && old ? itemDefences(old, ob) : looseDefences(old);
+    const n = nb ? defencesOf(item, ctx) : looseDefences(item, ctx);
+    const o = ob && old ? defencesOf(old, ctx) : looseDefences(old, ctx);
     const tot = charDefences(ctx);
-    for (const k of DEF_KEYS) {
+    for (const k of ALL_DEF) {
       const d = n[k] - o[k];
       if (Math.abs(d) < 1) continue;
       out.push({ w: Math.abs(defScore(k, n[k], o[k], tot?.[k], ctx)) * 3, line: d > 0 ? `+ adds ${d} ${DEF_LABEL[k]}` : `- loses ${-d} ${DEF_LABEL[k]}` });
@@ -659,9 +711,24 @@ function baseReasons(item: Item, old: Item | undefined, ctx: VerdictContext, cls
   return out;
 }
 
+/** An item's stats as this character gets them: some passives share, double or block a stat. */
+function statsOf(item: Item | undefined, ctx: VerdictContext) {
+  const c = itemContributions(item);
+  const has = (n: PassiveName) => hasPassive(ctx.character, n);
+  if (!item) return c;
+  if (c.fireRes && has("Coal Stoker")) for (const k of ["coldRes", "lightningRes"] as const) c[k] = (c[k] ?? 0) + c.fireRes / 2;
+  if (c.chaosRes && has("Chayula's Gift")) c.chaosRes *= 2;
+  const grace = has("Lead me through Grace...");
+  if (grace || has("Embrace the Night")) delete c.spirit;
+  if (grace && ctx.classOf?.(item.baseType) === "Body Armour") {
+    const d = defencesOf(item, ctx);
+    c.spirit = Math.floor(d.energyShield / 8) + Math.floor(d.evasion / 20);
+  }
+  return c;
+}
 /** Mod stats, without the energy shield of armour pieces (counted with their defences) and levels of skills the build's main skill isn't. */
 function contributions(item: Item | undefined, ctx: VerdictContext) {
-  const c = itemContributions(item);
+  const c = statsOf(item, ctx);
   if (item && ctx.defenceBase?.(item.baseType)) delete c.energyShield;
   if (c.skillLevels !== undefined) c.skillLevels = mainLevels(item, ctx);
   const { slow } = extras(item, ctx);
@@ -690,8 +757,8 @@ const GUIDE_STAT = 1.5;
 
 /** "- takes fire res under the cap (75% → 68%)" for each resistance the swap drops below its target (cap, or the guide stage's own value). */
 function resDrops(item: Item, old: Item | undefined, ch: Build, gd: Build | undefined, cap: number, ctx: VerdictContext): string[] {
-  const a = itemContributions(item);
-  const b = itemContributions(old);
+  const a = statsOf(item, ctx);
+  const b = statsOf(old, ctx);
   const out: string[] = [];
   for (const k of RES_KEYS) {
     const now = uncapped(ch, k, ctx);
@@ -727,7 +794,7 @@ const SPIRIT_IN_USE = 0.2;
 /** Spirit the swap takes away from buffs or minions that use it; 0 when PoB's free spirit is unknown. */
 function spiritInUse(item: Item, old: Item | undefined, ctx: VerdictContext): number {
   const free = ctx.character?.stats.spiritFree;
-  const lost = (itemContributions(old).spirit ?? 0) - (itemContributions(item).spirit ?? 0);
+  const lost = (statsOf(old, ctx).spirit ?? 0) - (statsOf(item, ctx).spirit ?? 0);
   return free === undefined ? 0 : Math.max(0, lost - Math.max(0, free));
 }
 
@@ -743,9 +810,8 @@ function spiritLoss(item: Item, old: Item | undefined, ctx: VerdictContext): num
 function itemValue(item: Item | undefined, ch: Build | undefined, target: Item | undefined, cap: number, without: Item | undefined, ctx: VerdictContext): number {
   if (!item) return 0;
   const c = contributions(item, ctx);
-  const base = itemContributions(without);
+  const base = statsOf(without, ctx);
   const guideStats = itemContributions(target);
-  const ci = hasKeystone(ch, "Chaos Inoculation");
   let v = 0;
   for (const [k, val] of Object.entries(c) as [StatKey, number][]) {
     let useful = val;
@@ -759,7 +825,7 @@ function itemValue(item: Item | undefined, ch: Build | undefined, target: Item |
     // them without a number (0 here).
     const guide = k === "skillLevels" ? wantsLevels(item, target, ctx) : k in guideStats;
     const lv = k === "skillLevels" ? levelDamage(val, ctx) : undefined;
-    const points = k === "skillLevels" ? (lv ? 60 * Math.log(lv.r) : val * LEVEL_POINTS) : useful * (VALUE_WEIGHT[k === "energyShield" && ci ? "life" : k] ?? 0.5); // resistances: 0.5
+    const points = k === "skillLevels" ? (lv ? 60 * Math.log(lv.r) : val * LEVEL_POINTS) : useful * statWeight(k, ctx);
     v += points * (guide ? GUIDE_STAT : 1);
   }
   // Mods the guide target wants that have no stat mapping: flat bonus per match, once (a rune and a mod can be the same line).
@@ -859,14 +925,17 @@ const isRune = (m: Mod) => m.kind === "rune";
  * useless, at the given quality. Copied armour shows its final defences; they are computed anew when that changes them.
  */
 function fairItem(item: Item, ctx: VerdictContext, quality = item.quality): Item {
-  const dead = DEAD_MODS.filter(([k]) => hasKeystone(ctx.character, k));
+  const dead = DEAD_MODS.filter(([k]) => hasPassive(ctx.character, k));
+  const main = ctx.character?.items["Weapon 1"];
+  const pair = pairing(main && ctx.classOf?.(main.baseType), ctx.classOf?.(item.baseType), ctx.character);
+  const half = !!pair && pair[0] !== "Lord of the Wilds";
   const base = ctx.defenceBase?.(item.baseType);
   const again = base && ((quality ?? 0) !== (item.quality ?? 0) || item.mods.some((m) => isRune(m) && (LOCAL_DEF.test(lc(m)) || FLAT_DEF.test(lc(m)))));
   return {
     ...item,
     quality,
-    mods: item.mods.filter((m) => !isRune(m) && !dead.some(([, test]) => !OTHERS.test(m.template) && test(m.template))),
-    properties: again ? Object.fromEntries(Object.entries(item.properties).filter(([k]) => !/^(Armour|Evasion Rating|Energy Shield)$/.test(k))) : item.properties,
+    mods: item.mods.filter((m) => !isRune(m) && !dead.some(([, test]) => !OTHERS.test(m.template) && test(m.template))).map((m) => (half ? { ...m, values: m.values.map((v) => v / 2) } : m)),
+    properties: again ? Object.fromEntries(Object.entries(item.properties).filter(([k]) => !DEF_PROPS.test(k))) : item.properties,
   };
 }
 /** Both items as compared (see fairItem), a line that says so, and what the new one still needs to catch up. */
@@ -880,12 +949,12 @@ function fairPair(item: Item, old: Item | undefined, ctx: VerdictContext): { ite
   const missing = oldRunes && !runes && !stuck ? [...(item.sockets ? [] : ["a socket (Artificer's Orb)"]), "the same runes"] : [];
   const how = [...(runes || oldRunes ? ["without runes"] : []), ...(raise ? [`with ${raise}% quality on both (this one has ${item.quality ?? 0}%)`] : [])];
   const fair = fairItem(item, ctx, raise ?? item.quality);
-  const dead = item.mods.filter((m) => !isRune(m) && m.kind !== "implicit" && !fair.mods.includes(m));
+  const dead = item.mods.filter((m) => !isRune(m) && m.kind !== "implicit" && !fair.mods.some((f) => f.text === m.text));
   const note = [
     ...(how.length ? [`Compared ${how.join(" and ")}`] : []),
     ...(missing.length ? [`This one still needs ${missing.join(" and ")}`] : []),
     ...(oldRunes && !runes && stuck ? ["This one is corrupted and has no socket, so it can't take any"] : []),
-    ...(dead.length ? [`Useless with ${DEAD_MODS.filter(([k, test]) => hasKeystone(ctx.character, k) && dead.some((m) => test(m.template))).map(([k]) => k).join(" and ")}: ${dead.map((m) => m.text).join(", ")}`] : []),
+    ...(dead.length ? [`Useless with ${DEAD_MODS.filter(([k, test]) => hasPassive(ctx.character, k) && dead.some((m) => test(m.template))).map(([k]) => k).join(" and ")}: ${dead.map((m) => m.text).join(", ")}`] : []),
   ].join(". ");
   const needs = [...missing, ...(raise ? [`${raise}% quality`] : [])];
   return { item: fair, old: old && fairItem(old, ctx), note, needs };
@@ -896,7 +965,7 @@ function lostOffHand(slot: string, ctx: VerdictContext): Item | undefined {
   const off = ctx.character?.items["Weapon 2"];
   const type = ctx.baseClass ?? "";
   if (slot !== "Weapon 1" || !off || !ctx.classOf || !TWO_HAND.has(type)) return undefined;
-  if (type === "Bow" && ctx.classOf(off.baseType) === "Quiver") return undefined;
+  if ((type === "Bow" && ctx.classOf(off.baseType) === "Quiver") || pairing(type, ctx.classOf(off.baseType), ctx.character)) return undefined;
   return GIANTS_BLOOD_WEAPONS.has(type) && giantsBlood(ctx.character) ? undefined : off;
 }
 /**
@@ -906,7 +975,7 @@ function lostOffHand(slot: string, ctx: VerdictContext): Item | undefined {
 function withOffHand(main: Item | undefined, off: Item, ctx: VerdictContext): Worn {
   const base = ctx.defenceBase?.(off.baseType);
   const weapon = !!ctx.weaponBase?.(off.baseType);
-  const d = base && itemDefences(off, base);
+  const d = base && defencesOf(off, ctx);
   const kept = off.mods.filter((m) => !(base && (FLAT_DEF.test(lc(m)) || LOCAL_DEF.test(lc(m)) || INC_BLOCK.test(lc(m)))) && !(weapon && WEAPON_LOCAL.some((r) => r.test(lc(m)))));
   const flat = d ? [`+${d.armour} to Armour`, `+${d.evasion} to Evasion Rating`, `+${d.energyShield} to maximum Energy Shield`].filter((l) => !l.startsWith("+0 ")).map((l) => makeMod(l, "explicit")) : [];
   const name = (x: Item) => x.name ?? x.baseType;
@@ -920,6 +989,8 @@ function compareSlots(item: Item, ctx: VerdictContext): string[] {
   const slots = slotsForItem(item, ctx.baseClass);
   const cls = (s: string) => ctx.classOf?.(ctx.character?.items[s]?.baseType ?? "");
   const type = ctx.baseClass ?? "";
+  if (slots[0] === "Ring 1" && hasThirdRing(ctx.character)) return [...slots, "Ring 3"];
+  if (slots[0] === "Weapon 1" && pairing(cls("Weapon 1"), type, ctx.character)) return ["Weapon 2"];
   if (slots[0] !== "Weapon 1" || TWO_HAND.has(type) || !WEAPON_TYPES.has(cls("Weapon 2") ?? "")) return slots;
   const both = ["Weapon 1", "Weapon 2"];
   const same = both.filter((s) => cls(s) === type);
@@ -1003,6 +1074,10 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
     }
   }
 
+  // Gear of a league mechanic or event: worn in slots of its own that the app doesn't see.
+  if (/^(Transcendent Limb|Prospero's Coin|Fishing Rod)$/.test(ctx.baseClass ?? ""))
+    return { verdict: "Keep", headline: "KEEP: can't be compared", reasons: [`${item.baseType} goes in a slot this app doesn't compare, so decide yourself`], priceEx: totalPrice };
+
   // Jewels go in passive tree sockets, not gear slots.
   if (/Jewel/i.test(item.itemClass ?? "")) return jewelVerdict(item, ctx, t, totalPrice);
 
@@ -1029,7 +1104,7 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
   }
   // Flasks and charms have their own numbers (recovery, uses, which ailment): judged apart from gear stats.
   const kind = ctx.baseClass ?? item.itemClass ?? "";
-  const fk = !ctx.flaskBase || item.unidentified ? undefined : /Flask/.test(kind) ? judgeFlask(item, ch, gd, ctx.flaskBase) : /Charm/.test(kind) ? judgeCharm(item, ch, gd, ctx.flaskBase) : undefined;
+  const fk = !ctx.flaskBase || item.unidentified || !/Flask|Charm/.test(kind) ? undefined : flaskVerdict(item, ctx, ctx.flaskBase, /Flask/.test(kind));
   if (fk) best = { slot: fk.slot, gain: fk.gain, oldV: 0, worn: ch?.items[fk.slot], fair: { item, old: ch?.items[fk.slot], note: "", needs: [] } };
 
   const guideBaseSlot = gd ? Object.entries(gd.items).find(([, it]) => it.rarity !== "Unique" && it.baseType === item.baseType)?.[0] : undefined;
@@ -1046,10 +1121,12 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
   const wrong = wrongWeapon(item, ctx);
   const worn = best?.worn;
   const fair = best?.fair;
-  const runeNote = fair?.note ? [fair.note] : [];
+  const runeNote = [...SLOT_NOTES.filter(([name, slot]) => slot.test(best?.slot ?? "") && hasPassive(ch, name)).map(([, , text]) => text), ...(fair?.note ? [fair.note] : [])];
   // How much better an item must be to count as an upgrade; as close the other way, it is worth keeping.
   const margin = Math.max(2, (best?.oldV ?? 0) * 0.05);
-  if (fk && ch && fk.gain > 2) return { verdict: "Equip", slot: fk.slot, headline: `UPGRADE: ${fk.slot}`, reasons: reqNote ? [...fk.reasons, reqNote] : fk.reasons, priceEx: totalPrice };
+  // With nothing worse, a small gain is enough: any useful affix beats a plain flask or charm.
+  if (fk && ch && fk.gain > (fk.reasons.some((l) => l.startsWith("-")) ? 2 : 0.5))
+    return { verdict: "Equip", slot: fk.slot, headline: `UPGRADE${reqNote ? " LATER" : ""}: ${fk.slot}`, reasons: reqNote ? [reqNote, ...fk.reasons] : fk.reasons, priceEx: totalPrice };
   if (best && ch && !wrong && !fk && best.gain > margin) {
     const old = worn;
     const target = gd?.items[best.slot];
@@ -1079,7 +1156,8 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
     // A weapon your skill can't use is never an upgrade, whatever its DPS.
   } else if (fk && ch) {
     const old = ch.items[fk.slot];
-    reasons.push(`Not an upgrade over your ${fk.slot}${old ? ` (${old.name ?? old.baseType})` : ""}`, ...fk.reasons.filter((l) => l.startsWith("-")).slice(0, 2));
+    const of = (sign: string) => fk.reasons.filter((l) => l.startsWith(sign)).slice(0, 2);
+    reasons.push(`${fk.reasons.length ? "Not an upgrade over" : "No better than"} your ${fk.slot}${old ? ` (${old.name ?? old.baseType})` : ""}`, ...of("-"), ...of("+"), ...fk.reasons.filter((l) => !/^[-+]/.test(l)));
   } else if (best && ch) {
     const old = worn;
     // The two biggest losses, then the two biggest gains, so it shows what was weighed against them.
@@ -1094,6 +1172,8 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
   if (totalPrice !== undefined && totalPrice >= t.sellMinEx) {
     return { verdict: "Sell", slot: best?.slot, headline: `SELL: ~${formatEx(totalPrice, ctx.prices?.exPerDivine)}`, reasons: [...reasons, `${item.name} sells for about ${formatEx(totalPrice, ctx.prices?.exPerDivine)} (poe.ninja)`], priceEx: totalPrice };
   }
+
+  if (fk?.keep && ch) return { verdict: "Keep", slot: fk.slot, headline: `KEEP: ${fk.keep}`, reasons: fk.reasons, priceEx: totalPrice };
 
   const valuable = item.mods.filter((m) => m.kind !== "implicit" && m.kind !== "rune" && modWeight(m) >= 1);
   if (item.rarity === "Rare" && valuable.length >= 3) {
@@ -1119,6 +1199,25 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
   if (totalPrice !== undefined) reasons.push(`Worth about ${formatEx(totalPrice, ctx.prices?.exPerDivine)} (under your sell threshold)`);
   const d = disposal(item);
   return { verdict: d.verdict, slot: best?.slot, headline: d.verdict.toUpperCase(), reasons: [...reasons, d.note] };
+}
+
+/** A flask or charm against yours, without mods a keystone makes useless; with the keystone that stops the whole flask. */
+function flaskVerdict(item: Item, ctx: VerdictContext, base: NonNullable<VerdictContext["flaskBase"]>, flask: boolean): FlaskJudgement | undefined {
+  const ch = ctx.character;
+  const clean = (b: Build | undefined) => b && { ...b, items: Object.fromEntries(Object.entries(b.items).map(([s, i]) => [s, /^(Flask|Charm)/.test(s) ? fairItem(i, ctx) : i])) };
+  const minions = [ctx.stageBuild, ch].some((b) => b?.skills.some((g) => g.enabled && g.gems.some((x) => x.enabled && ctx.skillTags?.(x.name)?.includes("minion"))));
+  const j = (flask ? judgeFlask : judgeCharm)(fairItem(item, ctx), clean(ch), ctx.stageBuild, { base, minions });
+  const sub = flask && base(item.baseType)?.subType;
+  const stops: [PassiveName, boolean, string][] = [
+    ["Chaos Inoculation", sub === "Life", "your life is always 1, so it does nothing"],
+    ["Vaal Pact", sub === "Life", "only leech recovers your life, so it does nothing"],
+    ["Blood Magic", sub === "Mana", "you have no mana, so it does nothing"],
+    ["Oasis", !flask, "you can't use charms"],
+    ["Sacred Flow", !flask && !ch?.items[j?.slot ?? ""], "an empty charm slot gives you 40 spirit"],
+  ];
+  const stop = stops.find(([name, on]) => on && hasPassive(ch, name));
+  if (j && stop) return { slot: j.slot, gain: -10, reasons: [`- ${stop[0]}: ${stop[2]}`] };
+  return j;
 }
 
 /** A copied jewel against the build's jewel target and the jewels the character has socketed. */
@@ -1148,12 +1247,13 @@ function jewelVerdict(item: Item, ctx: VerdictContext, t: Thresholds, price: num
   const worst = [...j.socketed].sort((a, b) => a.score - b.score)[0];
   // Points are modRules weights (PoB scale: 1 is about 10% more damage at a top roll).
   const pts = (n: number) => (Math.round(n * 10) / 10).toString();
-  if (worst && score > worst.score + 0.3)
+  if (worst && score > worst.score + 0.1)
     return { verdict: "Equip", headline: "EQUIP: better jewel", reasons: [`Better for your build than ${worst.item.name ?? worst.item.baseType} (${pts(worst.score)} vs ${pts(score)} points)`, ...hits] };
-  if (score >= 1 && j.sockets === 0)
-    return { verdict: "Keep", headline: "KEEP: for your first jewel socket", reasons: [j.guideSockets ? `Your guide's tree for this stage has ${plural(j.guideSockets)}` : "Jewel sockets come later on the passive tree", ...hits] };
+  // shortcut: the stash is unknown, so every useful jewel is kept until the guide's sockets are allocated.
+  if (score > 0 && (j.sockets === 0 || j.sockets < j.guideSockets))
+    return { verdict: "Keep", headline: `KEEP: for your ${j.sockets ? "next" : "first"} jewel socket`, reasons: [j.guideSockets ? `Your guide's tree for this stage has ${plural(j.guideSockets)}, you have ${j.sockets || "none yet"}` : "Jewel sockets come later on the passive tree", ...hits] };
 
-  const wanted = item.mods.filter((m) => m.kind === "explicit" && (j.weights[m.template] ?? 0) >= 2).length;
+  const wanted = item.mods.filter((m) => m.kind === "explicit" && j.wants.some((w) => w.template === m.template)).length;
   const explicit = item.mods.filter((m) => m.kind === "explicit").length;
   if (!item.corrupted && item.baseType === j.base && (item.rarity === "Normal" || (item.rarity === "Magic" && wanted >= explicit - 1 && wanted > 0)))
     return { verdict: "Craft base", headline: `CRAFT BASE: ${j.base}`, reasons: [`${j.base} is the jewel colour with the most mods for your build`, ...hits] };
