@@ -8,7 +8,7 @@ import { MemoryCache, NinjaClient, type CacheEntry } from "@exile-sherpa/data";
 import { APP_VERSION, Engine, sanitizePersisted, type Persisted } from "./engine";
 import { LogTail, defaultLogPaths, resolveLogPath } from "./logTail";
 import type { SherpaCommand, ViewState } from "../shared/types";
-import { cellPrints, compareVersions, gridGeometry, lootFilterFile, NEVERSINK_FILE, neverSinkVersion, STRICTNESS_NAME, validGrid, type Strictness } from "@exile-sherpa/core";
+import { cellPrints, compareVersions, FILTER_PREFIX, gridGeometry, lootFilterFile, NEVERSINK_FILE, neverSinkVersion, STRICTNESS_NAME, validGrid, type Strictness } from "@exile-sherpa/core";
 import neverSinkRegular from "./neversink-regular.filter.txt";
 import neverSinkSemiStrict from "./neversink-semistrict.filter.txt";
 import neverSinkStrict from "./neversink-strict.filter.txt";
@@ -106,17 +106,21 @@ function registerHotkeys() {
   engine.hotkeyError = errors.join(" ") || undefined;
 }
 
-// ---- Loot filter: ExilesAugury.filter in the game's folder = Augury's blocks above a base filter. Only written when on in Settings.
-const FILTER_NAME = "ExilesAugury.filter";
+// ---- Loot filter: one "ExilesAugury - <guide>.filter" per guide in the game's folder = Augury's blocks above a base filter.
+// Only written when on in Settings; only the loaded guide's file is touched.
 // A test state folder (SHERPA_USER_DATA) gets its own game folder, so test runs never write into the real one.
 const filterFolder = () => join(process.env.SHERPA_USER_DATA ?? app.getPath("documents"), "My Games", "Path of Exile 2");
 let filterWritten = "";
 
-function listFilters(): string[] {
+/** The .filter files in the game's folder: ones to use as a base, and the ones Augury wrote. */
+function listFilters(): { bases: string[]; others: string[] } {
   try {
-    return readdirSync(filterFolder()).filter((f) => f.toLowerCase().endsWith(".filter") && f !== FILTER_NAME).sort((a, b) => a.localeCompare(b));
+    const all = readdirSync(filterFolder()).filter((f) => f.toLowerCase().endsWith(".filter")).sort((a, b) => a.localeCompare(b));
+    const ours = (f: string) => f === `${FILTER_PREFIX}.filter` || f.startsWith(`${FILTER_PREFIX} - `);
+    const file = engine.filterFile();
+    return { bases: all.filter((f) => !ours(f)), others: all.filter((f) => ours(f) && f !== file) };
   } catch {
-    return [];
+    return { bases: [], others: [] };
   }
 }
 
@@ -222,21 +226,22 @@ function syncFilter(s: ViewState) {
     if (s.lootFilter.error?.startsWith(lf.base)) return;
     return set({ error: `${lf.base} can't be read: pick another base filter` });
   }
-  const ns = `NeverSink's filter 2 version ${activeSet.version}${activeSet.at ? "" : " (bundled)"}: Regular in the campaign, ${STRICTNESS_NAME[lf.mapsEarly]} in maps tier 1-10, ${STRICTNESS_NAME[lf.mapsLate]} from tier 11`;
+  const ns = `NeverSink's filter 2 version ${activeSet.version}${activeSet.at ? "" : " (bundled)"}: ${STRICTNESS_NAME[lf.campaign]} in the campaign, ${STRICTNESS_NAME[lf.mapsEarly]} in maps tier 1-10, ${STRICTNESS_NAME[lf.mapsLate]} from tier 11`;
   const text = lootFilterFile(out.blocks, base, `${s.guide.name}, base ${lf.base || ns}`);
-  if (text === filterWritten) return;
+  const file = engine.filterFile();
+  if (file + text === filterWritten) return;
   if (!existsSync(folder)) {
     if (s.lootFilter.error?.startsWith("Path of Exile 2")) return;
     return set({ folder, error: "Path of Exile 2's folder (Documents\\My Games\\Path of Exile 2) wasn't found: start the game once" });
   }
-  filterWritten = text; // also on failure: retried when the content changes, not on every update
+  filterWritten = file + text; // also on failure: retried when the content changes, not on every update
   try {
-    const tmp = join(folder, `${FILTER_NAME}.tmp`);
+    const tmp = join(folder, `${file}.tmp`);
     writeFileSync(tmp, text, "utf8");
-    renameSync(tmp, join(folder, FILTER_NAME));
-    set({ folder, bases: listFilters(), written: Date.now(), stages: out.stages, error: undefined });
+    renameSync(tmp, join(folder, file));
+    set({ folder, ...listFilters(), written: Date.now(), stages: out.stages, error: undefined });
   } catch (e) {
-    set({ folder, error: `Couldn't write ${FILTER_NAME}: ${(e as Error).message}` });
+    set({ folder, error: `Couldn't write ${file}: ${(e as Error).message}` });
   }
 }
 
@@ -1040,12 +1045,12 @@ app.whenReady().then(() => {
   registerHotkeys();
   listPobBuilds();
   setInterval(listPobBuilds, 30_000);
-  engine.setFilterInfo({ folder: filterFolder(), bases: listFilters() });
+  engine.setFilterInfo({ folder: filterFolder(), ...listFilters() });
   engine.readFilterBase = readFilterBase;
   // a downloaded update wins until an app update brings a newer version
   const downloaded = loadDownloadedSet();
   useNeverSink(downloaded && compareVersions(downloaded.version, bundledSet.version) >= 0 ? downloaded : bundledSet);
-  setInterval(() => engine.setFilterInfo({ bases: listFilters() }), 30_000);
+  setInterval(() => engine.setFilterInfo(listFilters()), 30_000);
   watchPob();
   startLogTail();
   if (DEMO) loadDemo();

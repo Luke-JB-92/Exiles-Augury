@@ -36,11 +36,12 @@ export interface Settings {
 }
 
 export interface LootFilterSettings extends LootFilterRules {
-  /** Write ExilesAugury.filter into the game's folder (off by default: the only file the app writes outside its own folder). */
+  /** Write the guide's filter file into the game's folder (off by default: the only file the app writes outside its own folder). */
   enabled: boolean;
   /** Base filter: "" = NeverSink's filters shipped with the app, else a .filter file name in the game's folder. */
   base: string;
-  /** NeverSink's strictness in maps of tier 1-10 (area 65-74) and tier 11+ (75+); the campaign stays Regular. */
+  /** NeverSink's strictness in the campaign (area 1-64), in maps of tier 1-10 (65-74) and of tier 11+ (75+). */
+  campaign: Strictness;
   mapsEarly: Strictness;
   mapsLate: Strictness;
   /** The user's own looks by item name (Loot filter tab), written first in the file. */
@@ -118,6 +119,9 @@ export interface ViewState {
   /** Loot filter: the game's filter folder, the .filter files in it (bases to pick), when the file was last written. */
   lootFilter: {
     folder?: string;
+    /** File name of this guide's filter, and other filter files Augury wrote before (other guides, older versions). */
+    file: string;
+    others?: string[];
     bases: string[];
     written?: number;
     stages: number;

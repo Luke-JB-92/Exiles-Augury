@@ -121,6 +121,21 @@ export function basesOfType(type: string): string[] {
   return Object.keys(bases).filter((k) => bases[k].type === type);
 }
 
+/** The line a base belongs to: same type, and the same implicit (any numbers), else the same defences (armour) or the same
+ *  speed, critical hit chance and damage kind (weapons). undefined: nothing to tell its line by. */
+function baseLine(b: BaseInfo | undefined): string | undefined {
+  const by = b?.implicit?.replace(/\([^)]*\)|[\d.]+/g, "#") ?? (b?.w && [b.w[4], b.w[5], b.w[2] > 0].join());
+  return b && (by || b.d) ? [b.type, b.subType, by, b.d?.map((x) => x > 0)].join("|") : undefined;
+}
+
+/** Every tier of a base's line that drops, with the item level it drops from: the base itself, and all others but those
+ *  without a level (starter and special ones). Runeforged bases have none: an ordinary base never stands in for one. */
+export function baseTiers(baseType: string): { name: string; level: number }[] {
+  const line = baseLine(bases[baseType]);
+  if (!line || baseType.startsWith("Runeforged ")) return [];
+  return Object.entries(bases).flatMap(([name, b]) => (name === baseType || (b.level !== undefined && !name.startsWith("Runeforged ") && baseLine(b) === line) ? [{ name, level: b.level ?? 1 }] : []));
+}
+
 /** Base defences of an armour piece, or undefined. */
 
 export function defenceBase(baseType: string): BaseInfo["d"] {

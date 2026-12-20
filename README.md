@@ -62,7 +62,7 @@ Each Ctrl+C gets a pill coloured by verdict, for 15 seconds:
   - Jewels are judged against the jewel your build wants. Guides don't name jewels, so Augury picks the colour and mods from your main skill, weapon and armour. It also compares them with the jewels you have socketed in Path of Building, and keeps useful ones until your sockets are filled.
 - **Plans crafts and checks prices.** For the item you copied, the Crafting tab shows what it's worth now, what a finished one costs and how likely you are to craft it yourself, with one line on whether to buy or craft. "Search similar" opens a trade search for items with about the same damage or defences, resistances and key mods. Below that it lays out currency steps toward the guide's mods for a base you own, using PoE2 1.0 rules: essences, omens, alloys, fluxes, catalysts and Vaal Orbs on uniques. Jewels get their own plans with 2 prefix and 2 suffix slots. Items with rune sockets get the rune that helps your build most.
 - **Follows the passive tree with you.** The Tree tab lists the guide's nodes in allocation order and ticks them off as you allocate them in game. A map shows where your next node sits; click a later step to see the path up to it. Passives you took that the guide's stage doesn't use show red, so you know what to refund.
-- **Loot filter (optional, off by default).** Augury writes `ExilesAugury.filter` into the game's filter folder: [NeverSink's filter](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) (included) or a filter you already use, with your guide's bases, uniques, flasks, gems, runes and jewel colour highlighted on top. Each campaign stage gets its own rules, and maps get a stricter filter by tier. A preview shows drops with their labels, beams and minimap icons at four points of the game, and names the rule behind each look. You can give any item your own look or hide it, and update the NeverSink filters from inside the app.
+- **Loot filter (optional, off by default).** Augury writes a filter for your guide into the game's filter folder, one file per guide: [NeverSink's filter](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) (included) or a filter you already use, with your guide's bases, uniques, flasks, gems, runes and jewel colour highlighted on top. Each campaign stage gets its own rules, and you choose how strict the filter is in the campaign, in early maps and in late maps. A preview shows drops with their labels, beams and minimap icons at four points of the game, and names the rule behind each look. You can give any item your own look or hide it, and update the NeverSink filters from inside the app.
 - **Overlay (optional).** A small, click-through card on top of the game. It shows your next step, the gear slot to fix first and your next passive node. Press the game's passive tree key (P) and it switches to a map of that node. Items you copy get a pill coloured by verdict that hides after 15 seconds. When you reach town, it reminds you to update your Path of Building, with a button that brings it to the front. You can set its size and how see-through it is.
 - **Inventory frames (experimental, off by default).** Mark your inventory grid once, and each item you Ctrl+C there gets a frame coloured by verdict while the inventory is open. No screen reading: Augury uses the cursor position at your key press.
 
@@ -73,7 +73,7 @@ Augury follows [GGG's rules for third-party tools](https://www.pathofexile.com/d
 - It reads **the clipboard**, once per Ctrl+C you press, and **the game's `Client.txt` log** (level, zone, town, quest rewards).
 - If you point it at your **Path of Building** save, it reads that too. The "Open PoB" button only switches to that window (or starts the program).
 - It **never** sends keys or mouse input to the game, reads game memory or game files, or uses the GGG API.
-- The one file it writes for the game is `ExilesAugury.filter` in the game's filter folder, and only while the loot filter is on.
+- The only files it writes for the game are its loot filters (`ExilesAugury - <guide>.filter`) in the game's filter folder, and only while the loot filter is on.
 - Online, it fetches prices from [poe.ninja](https://poe.ninja) and item pictures from GGG's public image server. Offline mode in Settings turns both off. The loot filter's "Check for update" button fetches NeverSink's filters from GitHub only when you press it. On start and every 6 hours it also checks GitHub Releases for a new version.
 
 ## Getting started
@@ -84,7 +84,7 @@ Augury follows [GGG's rules for third-party tools](https://www.pathofexile.com/d
 2. In **Guide**, import your guide's `.build` files or PoB codes.
 3. In **Settings**, paste your character's PoB code, or point Augury at your saved PoB build so it updates whenever you save there.
 4. Play in **windowed fullscreen** if you want the overlay.
-5. Optional: turn on the filter in **Loot filter**, then pick ExilesAugury in game under Options > UI. After a change, press the reload button next to it.
+5. Optional: turn on the filter in **Loot filter**, then pick "ExilesAugury - your guide's name" in game under Options > UI. After a change, press the reload button next to it.
 
 | Key | Action |
 | --- | --- |

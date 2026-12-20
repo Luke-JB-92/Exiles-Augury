@@ -107,7 +107,8 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 0; }
 .card h2 + .num { margin-top: 10px; }
 .check + .num, .rowb + .num, .num + .rowb { margin-top: 12px; }
 .check + .note { margin-top: 12px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.pair > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .rowb { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 .rowb > p { flex: 1; min-width: 160px; }
 .grow { flex: 1; }

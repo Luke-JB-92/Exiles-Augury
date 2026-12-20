@@ -83,14 +83,22 @@ describe("desktop engine", () => {
     const late = p[3].drops;
     // the guide's rules win over the base filter: the guide base shows gold even where the base filter would hide it
     expect(late.find((d) => d.rule === "guideBases")).toMatchObject({ shown: true, by: "augury", style: { border: [224, 184, 102, 255] } });
-    expect(late.find((d) => d.rule === "craftBases")).toMatchObject({ shown: true, by: "augury" });
     // off-type normal armour in maps: hidden by NeverSink's hide layer
     expect(late.find((d) => !d.rule && d.kind === "Normal" && d.name !== "Waystone (Tier 15)" && !/Flask/.test(d.name))).toMatchObject({ shown: false, by: "base" });
     // late maps use NeverSink's Very Strict by default: plain currency is hidden there, but not in the campaign
     const transmute = (i: number) => p[i].drops.find((d) => d.name === "Orb of Transmutation")!.shown;
     expect([transmute(1), transmute(3)]).toEqual([true, false]);
-    // a tier 5 map drops item level 69: below the craft-base threshold (75), so Augury doesn't flag it
-    expect(p[2].drops.find((d) => d.rule === "craftBases")?.by).toBe("base");
+    // before the guide's own bases can drop, their best lower tier is green
+    expect(p.flatMap((s) => s.drops).find((d) => d.rule === "craftBases")).toMatchObject({ shown: true, by: "augury", style: { border: [124, 207, 128, 255] } });
+    // the campaign has its own strictness; Very Strict hides plain gear there too
+    const hidden = () => e.view().lootFilter.items!.items.filter((i) => i.at[1] < 0).length;
+    const before = hidden();
+    e.command({ type: "settings:update", settings: { lootFilter: { ...e.view().settings.lootFilter, campaign: "verystrict" } } });
+    expect(hidden()).toBeGreaterThan(before + 200);
+    // one file per guide; PoB guides share a name, so the class is added
+    expect(e.view().lootFilter.file).toBe("ExilesAugury - My guide Deadeye.filter");
+    e.command({ type: "guide:rename", name: "Ice: Shot" });
+    expect(e.view().lootFilter.file).toBe("ExilesAugury - Ice Shot.filter");
   });
   it("clipboard PoB code -> choice -> guide stage / character -> ranked panels", () => {
     const { e, saved } = makeEngine();

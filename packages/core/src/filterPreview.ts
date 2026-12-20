@@ -28,7 +28,6 @@ export interface PreviewBase {
   implicit?: string;
   d?: readonly number[];
 }
-const DEFENCE_KEYS = ["BaseArmour", "BaseEvasion", "BaseEnergyShield"];
 export interface PreviewData extends LootFilterData {
   base: (baseType: string) => PreviewBase | undefined;
   size: (baseType: string, itemClass: string) => { w: number; h: number };
@@ -164,10 +163,11 @@ export function commonDrops(stop: PreviewStop, data: PreviewData, guideBases: Re
 }
 
 /** One drop per Augury rule of this stage, as it would drop at the stop's area level. */
-export function ruleDrops(stop: PreviewStop, st: LootFilterStage, rules: LootFilterRules, data: PreviewData, craftMinItemLevel: number, base?: FilterBlock[]): PreviewDrop[] {
-  // a rule split by the base filter's alerts (gem levels, rune groups) shows its first part only; craft bases one per slot
+export function ruleDrops(stop: PreviewStop, st: LootFilterStage, rules: LootFilterRules, data: PreviewData, base?: FilterBlock[]): PreviewDrop[] {
+  // a rule split by the base filter's alerts (gem levels, rune groups) shows its first part only; other tiers one per guide base
   const seen = new Set<string>();
-  const list = lootFilterRules(st, rules, data, craftMinItemLevel, base).filter((r) => r.rule === "craftBases" || (!seen.has(r.rule) && seen.add(r.rule)));
+  const here = lootFilterRules(st, rules, data, base).filter((r) => !r.area || (stop.area >= r.area[0] && stop.area <= r.area[1]));
+  const list = here.filter((r) => r.rule === "craftBases" || (!seen.has(r.rule) && seen.add(r.rule)));
   return list.flatMap((r): PreviewDrop[] => {
     const { name, kind } = r.example;
     if (kind === "Gem") {
@@ -176,11 +176,8 @@ export function ruleDrops(stop: PreviewStop, st: LootFilterStage, rules: LootFil
     }
     if (kind === "Currency") return [{ ...currency(name, stop, 1, "Augment"), rule: r.rule }];
     const rarity = kind as FilterItem["rarity"];
-    // the best base this rule matches that drops here (the guide's own bases match the gold rule first)
-    const named = new Set(Object.values(st.build.items).map((i) => i.baseType));
-    const fits = (b: PreviewBase, n: string) =>
-      !named.has(n) && (!r.example.defences || DEFENCE_KEYS.every((k, i) => r.example.defences!.includes(k) === ((b.d?.[i] ?? 0) > 0)));
-    const pick = r.example.types?.map((t) => droppable(data, t, stop.area, fits)).find(Boolean);
+    // a base this rule names that drops here, if any does
+    const pick = r.example.names?.find((n) => (data.base(n)?.level ?? 1) <= stop.area);
     const d = gear(data, pick ?? name, rarity, stop);
     return d ? [{ ...d, rule: r.rule }] : [];
   });

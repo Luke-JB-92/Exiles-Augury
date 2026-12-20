@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { itemIcon, treeInfo, resolveBase, baseClass, tradeStats, classes, campaignProgress, itemSize, defenceBase, weaponBase, shieldHit, dualWield, skillWeapons } from "../src/index.js";
+import { itemIcon, treeInfo, resolveBase, baseTiers, baseClass, tradeStats, classes, campaignProgress, itemSize, defenceBase, weaponBase, shieldHit, dualWield, skillWeapons } from "../src/index.js";
 
 describe("game data", () => {
   it("has ascendancies for the 1.0 tree", () => {
@@ -7,6 +7,18 @@ describe("game data", () => {
     expect(treeInfo.ascendancyNodes.Deadeye.length).toBeGreaterThan(8);
     expect(classes.Ranger).toContain("Deadeye");
     expect(treeInfo.classStarts.length).toBeGreaterThan(0);
+  });
+  it("base tiers: the same implicit, else the same defences or weapon speed", () => {
+    const names = (b: string) => baseTiers(b).sort((x, y) => x.level - y.level).map((x) => x.name);
+    expect(names("Guardian Bow")).toEqual(["Warden Bow", "Protector Bow", "Guardian Bow"]);
+    expect(names("Snakewood Shortbow")).toEqual(["Shortbow", "Snakewood Shortbow", "Ironwood Shortbow"]);
+    expect(names("Viper Cap")).toContain("Felt Cap");
+    expect(baseTiers("Viper Cap").every((x) => defenceBase(x.name)![0] === 0 && defenceBase(x.name)![2] === 0)).toBe(true);
+    expect(names("Sacral Quiver")).toEqual(["Sacral Quiver"]);
+    expect(names("No Such Base")).toEqual([]);
+    expect(names("Runeforged Viper Cap")).toEqual([]);
+    // a starter base has no level in the data: it counts as level 1
+    expect(baseTiers("Rattling Sceptre")).toContainEqual({ name: "Rattling Sceptre", level: 1 });
   });
   it("resolves magic item bases", () => {
     expect(resolveBase("Crackling Temple Maul of the Brute")).toBe("Temple Maul");

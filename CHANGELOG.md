@@ -2,6 +2,13 @@
 
 All notable changes. Design decisions behind each one are numbered in [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md).
 
+## Unreleased
+
+- **Each guide has its own loot filter file**, named after the guide ("ExilesAugury - your guide"), so two characters each keep their own. After the update, pick the new name once in game under Options > UI. The old ExilesAugury filter is no longer updated and can be deleted.
+- **Green borders are no longer on every base of a kind.** Augury highlights the bases your guide names, and in green the best tier of them that drops where you are: before your guide's own can drop, and again once a better one does. From then on the outgrown base is no longer gold. Before, every weapon of your type and every armour piece with your defences was green.
+- **Strictness for the campaign.** The included NeverSink filter can now be stricter in the campaign too. Only Very Strict hides much there.
+- **The Loot filter tab says what each setting covers**: the area levels of each strictness, and that the points above the example drops change the preview only.
+
 ## 0.18.0 (2026-12-19)
 
 - **Prices you type in no longer stay forever.** After a day a price shows as "~35 ex" with its age, and after three days the slot asks you to look it up again. A price also goes when the slot needs other mods than the ones you searched for. If it's still right, press Enter in the field. Prices typed before this version ask once.

@@ -894,7 +894,7 @@ function SettingsTab({ s }: { s: ViewState }) {
           <p className="sub">Not affiliated with or endorsed by Grinding Gear Games. Path of Exile is a trademark of Grinding Gear Games.</p>
           <p className="sub">
             Read-only: it reads Client.txt, your saved Path of Building build, and the clipboard once each time you press Ctrl+C. No game memory, no automated input, no
-            GGG API. The one file it writes in the game's folder is ExilesAugury.filter, and only when you turn on the loot filter.
+            GGG API. The only files it writes in the game's folder are its loot filters (ExilesAugury - your guide's name), and only when you turn on the loot filter.
           </p>
           <p className="sub">
             Uses data from Path of Building Community (PoE2, MIT), trade stat ids from Exiled Exchange 2 (MIT), NeverSink's loot filter (MIT) and prices from poe.ninja.
@@ -1056,8 +1056,7 @@ function Keys({ label, value, save }: { label: string; value: string; save: (v: 
 
 const FILTER_RULES: [keyof LootFilterRules, string][] = [
   ["guideBases", "Your guide's bases"],
-  ["craftBases", "Armour bases with your defence type, to craft on"],
-  ["weapons", "Weapons your main skill can use"],
+  ["craftBases", "The best tier of those bases, before yours drops and once it's outgrown"],
   ["jewels", "Jewels in your colour"],
   ["uniques", "Bases of your guide's uniques (filters can't tell uniques apart by name)"],
   ["flasks", "Your guide's flasks and charms"],
@@ -1243,17 +1242,13 @@ function DropScene({ drops, focus, select }: { drops: Drop[]; focus?: Drop; sele
 }
 
 /** Why a drop looks the way it does, in one line. */
-function DropWhy({ d, craftMin }: { d: Drop; craftMin: number }) {
+function DropWhy({ d }: { d: Drop }) {
   const title = d.line ? `Line ${d.line} of the filter` : undefined;
   const name = <b>{d.name}</b>;
   const ilvl = d.itemLevel ? `, item level ${d.itemLevel}` : "";
   if (d.by === "you") return <p title={title}>{name}{ilvl}: {d.shown ? "your own look" : "you hid it"}. Change it under Item looks.</p>;
   if (d.by === "augury") return <p title={title}>{name}{ilvl}: Augury's rule "{blockName(d)}"</p>;
-  const why = !d.rule
-    ? ""
-    : (d.rule === "craftBases" || d.rule === "weapons") && (d.itemLevel ?? 0) < craftMin
-      ? ` Augury flags these from item level ${craftMin} in maps (see Settings).`
-      : " Augury's rule doesn't reach it.";
+  const why = d.rule ? " Augury's rule doesn't reach it." : "";
   return (
     <p title={title}>
       {name}
@@ -1281,7 +1276,8 @@ function LootFilterTab({ s }: { s: ViewState }) {
     <div className="two filt">
       <section className="card">
         <h2>How drops look</h2>
-        {!s.settings.lootFilter.enabled && <p className="sub">The loot filter is off, so the game uses your own. This is what ExilesAugury.filter would show.</p>}
+        {!s.settings.lootFilter.enabled && <p className="sub">The loot filter is off, so the game uses your own. This is what Augury's filter would show.</p>}
+        <p className="note">Preview only: pick a point in the game to see its drops. In game, the filter follows the level of the area you're in by itself.</p>
         {stop ? (
           <>
             <ol className="path lever" aria-label="Point in the game">
@@ -1296,12 +1292,12 @@ function LootFilterTab({ s }: { s: ViewState }) {
               ))}
             </ol>
             <DropScene drops={showHidden ? drops : shown} focus={focus} select={setSel} />
-            {focus && <DropWhy d={focus} craftMin={s.settings.thresholds.craftBaseMinItemLevel} />}
+            {focus && <DropWhy d={focus} />}
             <Check on={showHidden} set={setShowHidden} disabled={!hidden}>
               {hidden ? `Show what the filter hides: ${hidden} of these ${drops.length} example drops` : `The filter hides none of these ${drops.length} example drops here`}
             </Check>
             <p className="note">
-              Gold border, star and beam: what your guide names. Green border: the other Augury rules. Everything else comes from the base filter. Hover a drop to see which
+              Gold border, star and beam: what your guide names. Green border: the best tier of a guide base that drops there (before your guide's own does, or once it's outgrown), and gems, runes and jewels for your build. Everything else comes from the base filter. Hover a drop to see which
               rule decides its look.
             </p>
           </>
@@ -1655,7 +1651,7 @@ function LootFilterPanel({ s }: { s: ViewState }) {
     <section className="card">
       <h2>Loot filter</h2>
       <Check on={lf.enabled} set={(enabled) => set({ enabled })}>
-        Write ExilesAugury.filter to the game's filter folder
+        Write a filter for this guide to the game's filter folder
       </Check>
       {!lf.enabled && (
         <p className="note">
@@ -1681,8 +1677,9 @@ function LootFilterPanel({ s }: { s: ViewState }) {
             <div className="pair">
               {(
                 [
-                  ["mapsEarly", "Maps, tier 1 to 10"],
-                  ["mapsLate", "Maps, tier 11 and up"],
+                  ["campaign", "Campaign, area level 1 to 64"],
+                  ["mapsEarly", "Maps, tier 1 to 10 (area 65 to 74)"],
+                  ["mapsLate", "Maps, tier 11 and up (area 75+)"],
                 ] as const
               ).map(([k, label]) => (
                 <Field key={k} label={label}>
@@ -1697,6 +1694,7 @@ function LootFilterPanel({ s }: { s: ViewState }) {
               ))}
             </div>
           )}
+          {!lf.base && <p className="note">In the campaign, only Very Strict hides much: most white and blue gear. What your guide names still shows.</p>}
           {!lf.base && f.neverSink && <NeverSinkVersion ns={f.neverSink} />}
           <details>
             <summary>
@@ -1712,11 +1710,14 @@ function LootFilterPanel({ s }: { s: ViewState }) {
             {f.error
               ? f.error
               : f.written
-                ? `Written at ${clock(f.written)} for ${f.stages} stage${f.stages === 1 ? "" : "s"}. In game, pick ExilesAugury once under Options > UI (scroll down to the item filter). After a change here, press the reload button next to it.`
+                ? `Written at ${clock(f.written)} for ${f.stages} stage${f.stages === 1 ? "" : "s"}. In game, pick "${f.file.replace(/\.filter$/, "")}" once under Options > UI (scroll down to the item filter). After a change here, press the reload button next to it.`
                 : s.guide.stages.length
                   ? "Writing..."
                   : "Load a guide first."}
           </p>
+          {f.others?.includes("ExilesAugury.filter") && (
+            <p className="note">Each guide now has its own filter. ExilesAugury, without a guide's name, is from an older version and no longer updated: pick the new one in game, then you can delete the old file.</p>
+          )}
         </>
       )}
     </section>

@@ -75,6 +75,7 @@ import {
   ruleDrops,
   PREVIEW_STOPS,
   composeByArea,
+  filterFileName,
   lootFilterFile,
   lookBlocks,
   filterCatalog,
@@ -89,7 +90,7 @@ import {
   type PreviewData,
   DEFAULT_FILTER_RULES,
 } from "@exile-sherpa/core";
-import { armourExtra, ascendancyById, baseClass, bases, basesOfType, craftBase, craftData, defenceBase, campaignProgress, dualWield, flaskBase, gemName, itemIcon, itemSize, passiveNode, resolveBase, shieldHit, skillConvert, skillDamage, skillTags, skillWeapons, tradeCategory, tradeStats, treeEdges, treeInfo, treeNode, weaponBase } from "@exile-sherpa/data";
+import { armourExtra, ascendancyById, baseClass, bases, basesOfType, baseTiers, craftBase, craftData, defenceBase, campaignProgress, dualWield, flaskBase, gemName, itemIcon, itemSize, passiveNode, resolveBase, shieldHit, skillConvert, skillDamage, skillTags, skillWeapons, tradeCategory, tradeStats, treeEdges, treeInfo, treeNode, weaponBase } from "@exile-sherpa/data";
 import { CURRENCIES, type PriceCheck, type SeenPrice, type SeenView, type SherpaCommand, type Settings, type SlotPrice, type ViewState } from "../shared/types";
 
 /** Best roll of every mod template, to weigh a copied mod against a full roll. */
@@ -129,7 +130,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stageOverride: null,
   thresholds: { ...DEFAULT_THRESHOLDS },
   overlay: { enabled: true, card: true, positions: {}, scale: 100, opacity: 100 },
-  lootFilter: { enabled: false, base: "", mapsEarly: "strict", mapsLate: "verystrict", looks: {}, ...DEFAULT_FILTER_RULES },
+  lootFilter: { enabled: false, base: "", campaign: "regular", mapsEarly: "strict", mapsLate: "verystrict", looks: {}, ...DEFAULT_FILTER_RULES },
 };
 
 export interface Persisted {
@@ -163,7 +164,7 @@ export function emptyPersisted(): Persisted {
 function strictnessOk(lf: Settings["lootFilter"]): Settings["lootFilter"] {
   const ok = (v: unknown, d: Strictness): Strictness => (typeof v === "string" && Object.hasOwn(STRICTNESS_NAME, v) ? (v as Strictness) : d);
   const looks = lf.looks && typeof lf.looks === "object" && !Array.isArray(lf.looks) ? lf.looks : {}; // the file writer checks each look
-  return { ...lf, looks, mapsEarly: ok(lf.mapsEarly, DEFAULT_SETTINGS.lootFilter.mapsEarly), mapsLate: ok(lf.mapsLate, DEFAULT_SETTINGS.lootFilter.mapsLate) };
+  return { ...lf, looks, campaign: ok(lf.campaign, DEFAULT_SETTINGS.lootFilter.campaign), mapsEarly: ok(lf.mapsEarly, DEFAULT_SETTINGS.lootFilter.mapsEarly), mapsLate: ok(lf.mapsLate, DEFAULT_SETTINGS.lootFilter.mapsLate) };
 }
 
 export function sanitizePersisted(raw: unknown): Persisted {
@@ -429,7 +430,7 @@ export class Engine {
     this.pobInfo = { ...this.pobInfo, ...info };
   }
 
-  private filterInfo: Omit<ViewState["lootFilter"], "preview"> = { bases: [], stages: 0 };
+  private filterInfo: Omit<ViewState["lootFilter"], "preview" | "file"> = { bases: [], stages: 0 };
   setFilterInfo(info: Partial<ViewState["lootFilter"]>) {
     this.filterInfo = { ...this.filterInfo, ...info };
   }
@@ -445,9 +446,8 @@ export class Engine {
     });
   }
   private readonly filterData: PreviewData = {
-    defenceBase,
-    skillWeapons,
     classOf: baseClass,
+    tiers: baseTiers,
     basesOfType,
     base: (b) => bases[b],
     size: (b, cls) => itemSize(undefined, b, cls),
@@ -461,10 +461,10 @@ export class Engine {
   /** Reads a .filter file (a name, never a path) from the game's folder. Set by main. */
   readFilterBase: (name: string) => string | undefined = () => undefined;
   private filterBase?: { key: string; at: number; text?: string; blocks: FilterBlock[]; version: number };
-  /** The base filter for these settings: the user's own file, or NeverSink's with Regular in the campaign and the chosen
-   *  strictness in early (area 65-74) and late (75+) maps. undefined when the user's file can't be read. */
+  /** The base filter for these settings: the user's own file, or NeverSink's with the chosen strictness in the
+   *  campaign (area 1-64), early (area 65-74) and late (75+) maps. undefined when the user's file can't be read. */
   baseFilter(lf: Settings["lootFilter"]): { text: string; blocks: FilterBlock[]; version: number } | undefined {
-    const key = lf.base || `neversink:${lf.mapsEarly}:${lf.mapsLate}`;
+    const key = lf.base || `neversink:${lf.campaign}:${lf.mapsEarly}:${lf.mapsLate}`;
     const now = Date.now();
     // a user's file can change on disk: read it again at most every 30 s, parse only when the text changed
     if (this.filterBase?.key !== key || (lf.base && now - this.filterBase.at > 30_000)) {
@@ -473,7 +473,7 @@ export class Engine {
       const text = lf.base
         ? this.readFilterBase(lf.base)
         : composeByArea([
-            { text: ns("regular"), label: "NeverSink's Regular filter", min: 1, max: ENDGAME_AREA - 1 },
+            { text: ns(lf.campaign), label: `NeverSink's ${STRICTNESS_NAME[lf.campaign]} filter`, min: 1, max: ENDGAME_AREA - 1 },
             { text: ns(lf.mapsEarly), label: `NeverSink's ${STRICTNESS_NAME[lf.mapsEarly] ?? "Regular"} filter`, min: ENDGAME_AREA, max: 74 },
             { text: ns(lf.mapsLate), label: `NeverSink's ${STRICTNESS_NAME[lf.mapsLate] ?? "Regular"} filter`, min: 75 },
           ]);
@@ -489,8 +489,14 @@ export class Engine {
   private auguryBlocks(base: FilterBlock[] | undefined): { blocks: string; stages: number } {
     const lf = this.p.settings.lootFilter;
     const stages = this.filterStages();
-    const guide = stages.length ? lootFilterBlocks(stages, lf, this.filterData, this.p.settings.thresholds.craftBaseMinItemLevel, base) : "";
+    const guide = stages.length ? lootFilterBlocks(stages, lf, this.filterData, base) : "";
     return { blocks: [lookBlocks(lf.looks), guide].filter(Boolean).join("\n"), stages: stages.length };
+  }
+  /** The guide's own filter file. Guides from PoB codes all start as "My guide", so those get the ascendancy too. */
+  filterFile(): string {
+    const { name, stages } = this.p.guide;
+    const b = name === "My guide" && stages[0] ? this.stageBuild(stages[0], stages[0].level) : undefined;
+    return filterFileName(b ? `${name} ${b.ascendancy || b.className}` : name);
   }
   /** What main writes before the base filter; undefined without a guide. */
   lootFilter(): { blocks: string; stages: number } | undefined {
@@ -512,12 +518,11 @@ export class Engine {
   /** Sample drops at four points of the game, run through the whole filter file (Augury's blocks + the base filter). */
   private filterPreview(): Pick<ViewState["lootFilter"], "preview" | "items"> {
     const lf = this.p.settings.lootFilter;
-    const min = this.p.settings.thresholds.craftBaseMinItemLevel;
     const level = Math.max(this.character?.level ?? 1, this.liveLevel() ?? 0);
     const current = pickStage(this.p.guide, level, this.p.settings.stageOverride);
     const bf = this.baseFilter(lf);
     const base = bf?.blocks ?? [];
-    const key = [JSON.stringify(lf), min, current?.id, this.p.guide.stages.map((s) => `${s.id}:${s.code.length}`).join(","), bf?.version].join("|");
+    const key = [JSON.stringify(lf), current?.id, this.p.guide.stages.map((s) => `${s.id}:${s.code.length}`).join(","), bf?.version].join("|");
     if (this.previewMemo?.key === key) return this.previewMemo.value;
     const stages = this.filterStages();
     // the file as main writes it, so line numbers in the preview are the file's own
@@ -525,7 +530,7 @@ export class Engine {
     const preview = PREVIEW_STOPS.map((stop) => {
       const st = stages.find((s) => stop.area >= s.min && (s.max === undefined || stop.area <= s.max));
       const named = new Set(st ? Object.values(st.build.items).map((i) => i.baseType) : []);
-      const drops = [...(st ? ruleDrops(stop, st, lf, this.filterData, min, base) : []), ...commonDrops(stop, this.filterData, named)];
+      const drops = [...(st ? ruleDrops(stop, st, lf, this.filterData, base) : []), ...commonDrops(stop, this.filterData, named)];
       return { ...stop, stage: st?.label, drops: previewDropsThrough(blocks, drops) };
     });
     // every item of the looks list at the four stops, with the looks it gets (one table, the rows point into it)
@@ -788,7 +793,7 @@ export class Engine {
       updateCheck: this.updateCheck,
       trail: this.trailView(stageBuild, level),
       keyListenError: this.keyListenError,
-      lootFilter: { ...this.filterInfo, ...this.filterPreview() },
+      lootFilter: { ...this.filterInfo, file: this.filterFile(), ...this.filterPreview() },
       errors: this.errors.slice(-3),
       knownLeagues: KNOWN_LEAGUES,
       defaultLogPaths: this.io.defaultLogPaths ?? [],

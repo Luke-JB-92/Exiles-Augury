@@ -8,7 +8,7 @@ Renamed from Exile Sherpa on 17 Dec 2026 (another PoE tool had the name first). 
 
 ## Hard rules (from Lukas, never break)
 
-- Read-only. No automated mouse or keyboard input. No reading game memory or game files: only `Client.txt` and the clipboard. No GGG API. No scraping maxroll.gg (the user exports `.build` / PoB files himself and imports them). One write is allowed (Lukas, 17 Dec 2026): `ExilesAugury.filter` in the game's filter folder, only when the loot filter is on.
+- Read-only. No automated mouse or keyboard input. No reading game memory or game files: only `Client.txt` and the clipboard. No GGG API. No scraping maxroll.gg (the user exports `.build` / PoB files himself and imports them). One kind of write is allowed (Lukas, 17 Dec 2026; one file per guide since 20 Dec 2026): `ExilesAugury - <guide>.filter` in the game's filter folder, only when the loot filter is on.
 - Never touch PoE2 itself (no clicks or typing into the game, also not with computer use). Lukas does the in-game steps.
 - Don't copy code under GPL/AGPL or with an unclear licence. LGPL libraries shipped unmodified as separate, replaceable files are OK (Lukas, 14 Dec 2026; libuiohook via uiohook-napi). MIT data is fine when credited in `THIRD_PARTY_NOTICES.md` and in `ATTRIBUTION` (`packages/data/src/index.ts`).
 - Never present the app as official: keep "Not affiliated with or endorsed by Grinding Gear Games" in the main window footer and in Settings > About. The overlay card has no "fan-made" tag.

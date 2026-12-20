@@ -33,8 +33,8 @@ export function filterBands(guide: Guide, current?: GuideStage): FilterBand[] {
 
 export interface LootFilterRules {
   guideBases: boolean;
+  /** The best tier of the guide's bases that drops (LootFilterData.tiers), where the guide's own can't drop yet or is outgrown. */
   craftBases: boolean;
-  weapons: boolean;
   jewels: boolean;
   /** Bases of the uniques the guide uses (another unique on the same base matches too: filters can't match unique names). */
   uniques: boolean;
@@ -44,7 +44,7 @@ export interface LootFilterRules {
   /** The rune the rune advisor picks for each guide item (LootFilterStage.runes). */
   runes: boolean;
 }
-export const DEFAULT_FILTER_RULES: LootFilterRules = { guideBases: true, craftBases: true, weapons: true, jewels: true, uniques: true, flasks: true, gems: true, runes: true };
+export const DEFAULT_FILTER_RULES: LootFilterRules = { guideBases: true, craftBases: true, jewels: true, uniques: true, flasks: true, gems: true, runes: true };
 
 export interface LootFilterStage {
   label: string;
@@ -56,23 +56,14 @@ export interface LootFilterStage {
 }
 
 export interface LootFilterData {
-  /** Base defences: [armour, evasion, energy shield]. */
-  defenceBase: (baseType: string) => readonly number[] | undefined;
-  /** Weapon types (PoB names) the skill needs, undefined for spells. */
-  skillWeapons: (skill: string) => readonly string[] | undefined;
   /** PoB base type of a base ("Crude Bow" -> "Bow"). */
   classOf: (baseType: string) => string | undefined;
+  /** Every tier of a base's line, with the item level it drops from (Warden Bow, Protector Bow, Guardian Bow). */
+  tiers?: (baseType: string) => { name: string; level: number }[];
   /** Every base of a PoB base type, for preview examples. */
   basesOfType?: (type: string) => readonly string[];
 }
 
-const ARMOUR_CLASS: Record<string, string> = { Helmet: "Helmets", "Body Armour": "Body Armours", Gloves: "Gloves", Boots: "Boots" };
-const DEF_COND = ["BaseArmour", "BaseEvasion", "BaseEnergyShield"];
-// PoE2 filter class names (as in NeverSink's filter); weapon types without a known class are skipped, an unknown class can break the filter.
-const WEAPON_CLASS: Record<string, string[]> = {
-  Bow: ["Bows"], Crossbow: ["Crossbows"], Dagger: ["Daggers"], Spear: ["Spears"], Talisman: ["Talismans"], Trap: ["Traps"],
-  Wand: ["Wands"], Sceptre: ["Sceptres"], "One Hand Mace": ["One Hand Maces"], "Two Hand Mace": ["Two Hand Maces"], "One Hand Sword": ["One Hand Swords"], "Two Hand Sword": ["Two Hand Swords"],
-};
 const GUIDE_STYLE = ["SetFontSize 42", "SetBorderColor 224 184 102 255", "SetBackgroundColor 20 22 26 240", "PlayEffect Yellow", "MinimapIcon 1 Yellow Star"];
 const FIT_STYLE = ["SetFontSize 38", "SetBorderColor 124 207 128 255", "SetBackgroundColor 20 22 26 240", "MinimapIcon 2 Green Circle"];
 
@@ -89,13 +80,14 @@ function groupBy<T>(xs: T[], key: (x: T) => string[], runs = false): { key: stri
 }
 
 const q = (xs: Iterable<string>) => [...xs].map((x) => `"${x.replace(/"/g, "")}"`).join(" ");
-const DEF_NAME: Record<string, string> = { BaseArmour: "armour", BaseEvasion: "evasion", BaseEnergyShield: "energy shield" };
 
 export interface FilterRule {
   rule: keyof LootFilterRules;
   /** Block comment and preview note. */
   why: string;
   conds: string[];
+  /** Area levels it applies in, when that's only a part of the stage's band (Infinity: no upper end). */
+  area?: [number, number];
   /** Gold (the guide names it) or green. */
   guide: boolean;
   /** The base filter's beam and sound for these drops, kept on top of Augury's look. */
@@ -104,14 +96,13 @@ export interface FilterRule {
   example: {
     name: string;
     kind: "Normal" | "Magic" | "Rare" | "Unique" | "Gem" | "Currency";
-    /** Any base of these PoB types matches (with exactly these defences when set): lets a preview pick one that drops at its area level. */
-    types?: string[];
-    defences?: string[];
+    /** Every base the rule names: lets a preview pick one that drops at its area level. */
+    names?: string[];
   };
 }
 
 /** One stage's rules (without the area-level conditions), in filter order. */
-export function lootFilterRules(st: LootFilterStage, rules: LootFilterRules, data: LootFilterData, craftMinItemLevel = 75, base?: FilterBlock[]): FilterRule[] {
+export function lootFilterRules(st: LootFilterStage, rules: LootFilterRules, data: LootFilterData, base?: FilterBlock[]): FilterRule[] {
   const out: FilterRule[] = [];
   // Gems, runes and uniques have value tiers in the base filter (beams, sounds). Augury's block takes the drop over, so it
   // carries the base filter's alert for that drop (from the louder end of the band) next to Augury's border and icon.
@@ -122,51 +113,35 @@ export function lootFilterRules(st: LootFilterStage, rules: LootFilterRules, dat
     const sound = s.sound && `${s.sound.via} ${s.sound.via.startsWith("Custom") ? `"${s.sound.id}"` : s.sound.id} ${s.sound.volume}`;
     return [...(withBeam && s.beam ? [`PlayEffect ${s.beam.colour}${s.beam.temp ? " Temp" : ""}`] : []), ...(sound ? [sound] : [])];
   };
-  // Campaign drops come from zones near your level; in maps a base needs the item level for top mods.
-  const ilvl = `ItemLevel >= ${st.min >= ENDGAME_AREA ? craftMinItemLevel : Math.max(1, st.min - 5)}`;
   // Guides sometimes give a unique's own name as its base; the game rejects the whole filter for an unknown BaseType.
   const items = Object.entries(st.build.items).filter(([slot, i]) => !/^(Flask|Charm|Jewel)/.test(slot) && data.classOf(i.baseType));
-  // Preview examples avoid the guide's own bases: those match the gold rule first.
-  const named = new Set(items.map(([, i]) => i.baseType));
-  const other = (type: string, ok: (b: string) => boolean = () => true) => data.basesOfType?.(type).find((b) => !named.has(b) && ok(b));
+  const bases = [...new Set(items.filter(([, i]) => i.rarity !== "Unique").map(([, i]) => i.baseType))];
+  const tiersOf = (b: string) => {
+    const tiers = (rules.craftBases && data.tiers?.(b)) || [];
+    const own = tiers.find((x) => x.name === b)?.level ?? Infinity;
+    return { tiers, own, levels: [...new Set(tiers.map((x) => x.level))].sort((x, y) => x - y) };
+  };
+  const last = st.max ?? Infinity;
   if (rules.guideBases) {
-    const bases = [...new Set(items.filter(([, i]) => i.rarity !== "Unique").map(([, i]) => i.baseType))];
-    if (bases.length) out.push({ rule: "guideBases", why: "guide base", conds: ["Rarity Normal Magic Rare", `BaseType == ${q(bases)}`], guide: true, example: { name: bases[0], kind: "Rare" } });
-  }
-  if (rules.craftBases) {
-    const types = (slot: string) => {
-      const d = st.build.items[slot] && data.defenceBase(st.build.items[slot].baseType);
-      return d ? DEF_COND.filter((_, i) => (d[i] ?? 0) > 0) : [];
-    };
-    const all = [...new Set(Object.keys(ARMOUR_CLASS).flatMap(types))];
-    for (const [slot, cls] of Object.entries(ARMOUR_CLASS)) {
-      const want = types(slot).length ? types(slot) : all;
-      if (!want.length) continue;
-      const def = DEF_COND.map((k) => (want.includes(k) ? `${k} > 0` : `${k} 0`));
-      const name = other(slot, (b) => {
-        const d = data.defenceBase(b);
-        return !!d && DEF_COND.every((k, i) => want.includes(k) === (d[i] ?? 0) > 0);
-      });
-      out.push({
-        rule: "craftBases",
-        why: `${slot.toLowerCase()} base to craft on, ${want.map((k) => DEF_NAME[k]).join("/")}`,
-        conds: [`Class == "${cls}"`, "Rarity Normal Magic", ilvl, ...def],
-        guide: false,
-        example: { name: name || slot, kind: "Normal", types: [slot], defences: want },
-      });
+    // a guide base is gold until a better tier of it drops
+    const until = (b: string) => Math.min(last, (tiersOf(b).levels.find((l) => l > tiersOf(b).own) ?? Infinity) - 1);
+    for (const { key, xs } of groupBy(bases, (b) => [String(until(b))])) {
+      const area: [number, number] = [st.min, Number(key[0])];
+      if (area[0] <= area[1])
+        out.push({ rule: "guideBases", why: "guide base", conds: ["Rarity Normal Magic Rare", `BaseType == ${q(xs)}`], area, guide: true, example: { name: xs[0], kind: "Rare", names: xs } });
     }
   }
-  if (rules.weapons) {
-    const gated = st.build.mainSkill ? data.skillWeapons(st.build.mainSkill) : undefined;
-    const held = st.build.items["Weapon 1"];
-    const heldType = held && data.classOf(held.baseType);
-    const types = gated?.length && !gated.includes("None") ? gated : heldType ? [heldType] : [];
-    // PoB calls caster staves and quarterstaves both "Staff": attack skills need a quarterstaff, else it's the kind the guide holds.
-    const quarter = types === gated || /Quarterstaff/.test(held?.baseType ?? "");
-    const classes = [...new Set(types.flatMap((t) => (t === "Staff" ? [quarter ? "Quarterstaves" : "Staves"] : (WEAPON_CLASS[t] ?? []))))];
-    const name = types.map((t) => other(t, (b) => t !== "Staff" || /Quarterstaff/.test(b) === quarter)).find(Boolean) ?? classes[0]?.replace(/(ves|s)$/, (m) => (m === "ves" ? "ff" : ""));
-    if (classes.length)
-      out.push({ rule: "weapons", why: `weapon for ${st.build.mainSkill ?? "your build"}`, conds: [`Class == ${q(classes)}`, "Rarity Normal Magic Rare", ilvl], guide: false, example: { name: name ?? classes[0], kind: "Rare", types: [...types] } });
+  if (rules.craftBases) {
+    for (const b of bases) {
+      const { tiers, own, levels } = tiersOf(b);
+      levels.forEach((l, i) => {
+        if (l === own) return;
+        const area: [number, number] = [Math.max(st.min, l), Math.min(last, (levels[i + 1] ?? Infinity) - 1)];
+        const names = tiers.filter((x) => x.level === l && !bases.includes(x.name)).map((x) => x.name);
+        if (area[0] <= area[1] && names.length)
+          out.push({ rule: "craftBases", why: `${l < own ? "lower" : "better"} tier of ${b}`, conds: ["Rarity Normal Magic Rare", `BaseType == ${q(names)}`], area, guide: false, example: { name: names[0], kind: "Normal" } });
+      });
+    }
   }
   if (rules.uniques) {
     const bases = [...new Set(items.filter(([, i]) => i.rarity === "Unique").map(([, i]) => i.baseType))];
@@ -206,16 +181,26 @@ export function lootFilterRules(st: LootFilterStage, rules: LootFilterRules, dat
 }
 
 /** Show blocks for every stage, to go above a base filter (the first matching block wins). Never hides anything. */
-export function lootFilterBlocks(stages: LootFilterStage[], rules: LootFilterRules, data: LootFilterData, craftMinItemLevel = 75, base?: FilterBlock[]): string {
+export function lootFilterBlocks(stages: LootFilterStage[], rules: LootFilterRules, data: LootFilterData, base?: FilterBlock[]): string {
   return stages
     .flatMap((st) => {
-      const area = [`AreaLevel >= ${st.min}`, ...(st.max !== undefined ? [`AreaLevel <= ${st.max}`] : [])];
-      const tag = `${st.label} (area ${st.min}${st.max !== undefined ? `-${st.max}` : "+"})`;
-      return lootFilterRules(st, rules, data, craftMinItemLevel, base).map((r) =>
-        [`Show # Exile's Augury: ${r.why}, ${tag}`, ...[...area, ...r.conds, ...(r.guide ? GUIDE_STYLE : FIT_STYLE), ...(r.actions ?? [])].map((l) => `\t${l}`)].join("\n"),
-      );
+      return lootFilterRules(st, rules, data, base).map((r) => {
+        const [min, max] = r.area ?? [st.min, st.max ?? Infinity];
+        const area = [`AreaLevel >= ${min}`, ...(max < Infinity ? [`AreaLevel <= ${max}`] : [])];
+        const tag = `${st.label} (area ${min}${max < Infinity ? `-${max}` : "+"})`;
+        return [`Show # Exile's Augury: ${r.why}, ${tag}`, ...[...area, ...r.conds, ...(r.guide ? GUIDE_STYLE : FIT_STYLE), ...(r.actions ?? [])].map((l) => `\t${l}`)].join("\n");
+      });
     })
     .join("\n\n");
+}
+
+/** Start of the name of every filter file Augury writes. */
+export const FILTER_PREFIX = "ExilesAugury";
+/** File name of a guide's filter: one per guide, so two characters each keep their own. Never a path: the name is the
+ *  player's own text, so everything Windows doesn't allow in a file name goes. */
+export function filterFileName(guide: string): string {
+  const name = guide.replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).replace(/[. ]+$/, "");
+  return `${FILTER_PREFIX}${name && ` - ${name}`}.filter`;
 }
 
 /** The whole filter file: a header, Augury's blocks, then the base filter unchanged. */
