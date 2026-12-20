@@ -4,10 +4,20 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 
 ## Unreleased
 
+### New
+
 - **Each guide has its own loot filter file**, named after the guide ("ExilesAugury - your guide"), so two characters each keep their own. After the update, pick the new name once in game under Options > Game. The old ExilesAugury filter is no longer updated and can be deleted.
-- **Green borders are no longer on every base of a kind.** Augury highlights the bases your guide names, and in green the best tier of them that drops where you are: before your guide's own can drop, and again once a better one does. From then on the outgrown base is no longer gold. Before, every weapon of your type and every armour piece with your defences was green.
 - **Strictness for the campaign.** The included NeverSink filter can now be stricter in the campaign too. Only Very Strict hides much there.
+- **Release notes in the app.** The update banner has a Release notes button next to Restart now, and the footer shows the version you run with a link to its notes.
+
+### Improved
+
+- **Green borders are no longer on every base of a kind.** Augury highlights the bases your guide names, and in green the best tier of them that drops where you are: before your guide's own can drop, and again once a better one does. From then on the outgrown base is no longer gold. Before, every weapon of your type and every armour piece with your defences was green.
 - **The Loot filter tab says what each setting covers**: the area levels of each strictness, and that the points above the example drops change the preview only.
+
+### Fixed
+
+- The app now sends you to Options > Game for the loot filter, where the game has it.
 
 ## 0.18.0 (2026-12-19)
 

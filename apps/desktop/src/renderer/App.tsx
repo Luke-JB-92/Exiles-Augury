@@ -85,6 +85,9 @@ export function App() {
         <div className="banner update-bar" role="status">
           <span>{s.update.ready ? `Exile's Augury ${s.update.version} is ready to install.` : `Exile's Augury ${s.update.version} is out.`}</span>
           <UpdateButton u={s.update} />
+          <button className="btn" onClick={() => send({ type: "open:url", url: releaseNotes(s.update!.version) })}>
+            Release notes
+          </button>
           <button className="btn quiet" onClick={() => setLaterFor(s.update!.version)}>
             Later
           </button>
@@ -110,7 +113,13 @@ export function App() {
         {tab === "settings" && <SettingsTab s={s} />}
       </main>
       <footer>
-        <span>Fan-made, read-only tool. Not affiliated with or endorsed by Grinding Gear Games.</span>
+        <span>
+          Version {s.version} ·{" "}
+          <button className="link" onClick={() => send({ type: "open:url", url: releaseNotes(s.version) })}>
+            Release notes
+          </button>{" "}
+          · From a player, for players. Read-only. Not affiliated with or endorsed by Grinding Gear Games.
+        </span>
         <span>
           {!s.log.found && <span className="warn">Client.txt not found. </span>}
           {s.hotkeyError && <span className="warn">{s.hotkeyError} </span>}
@@ -121,6 +130,8 @@ export function App() {
     </div>
   );
 }
+
+const releaseNotes = (version: string) => `https://github.com/Luke-JB-92/Exiles-Augury/releases/tag/v${version}`;
 
 const UpdateButton = ({ u }: { u: NonNullable<ViewState["update"]> }) =>
   u.ready ? (
