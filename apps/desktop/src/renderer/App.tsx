@@ -1608,7 +1608,7 @@ function LooksPanel({ s, at }: { s: ViewState; at: number }) {
       </details>
       <p className="note">
         Filters see an item's base, not its unique name. The game's sounds can't play here: to hear one, give it to a common drop such as Gold, press the filter's reload
-        button under Options &gt; UI in game, and kill a few monsters.
+        button under Options &gt; Game in game, and kill a few monsters.
       </p>
     </section>
   );
@@ -1710,7 +1710,7 @@ function LootFilterPanel({ s }: { s: ViewState }) {
             {f.error
               ? f.error
               : f.written
-                ? `Written at ${clock(f.written)} for ${f.stages} stage${f.stages === 1 ? "" : "s"}. In game, pick "${f.file.replace(/\.filter$/, "")}" once under Options > UI (scroll down to the item filter). After a change here, press the reload button next to it.`
+                ? `Written at ${clock(f.written)} for ${f.stages} stage${f.stages === 1 ? "" : "s"}. In game, pick "${f.file.replace(/\.filter$/, "")}" once under Options > Game (scroll down to the item filter). After a change here, press the reload button next to it.`
                 : s.guide.stages.length
                   ? "Writing..."
                   : "Load a guide first."}

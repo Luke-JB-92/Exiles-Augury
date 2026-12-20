@@ -84,7 +84,7 @@ Augury follows [GGG's rules for third-party tools](https://www.pathofexile.com/d
 2. In **Guide**, import your guide's `.build` files or PoB codes.
 3. In **Settings**, paste your character's PoB code, or point Augury at your saved PoB build so it updates whenever you save there.
 4. Play in **windowed fullscreen** if you want the overlay.
-5. Optional: turn on the filter in **Loot filter**, then pick "ExilesAugury - your guide's name" in game under Options > UI. After a change, press the reload button next to it.
+5. Optional: turn on the filter in **Loot filter**, then pick "ExilesAugury - your guide's name" in game under Options > Game. After a change, press the reload button next to it.
 
 | Key | Action |
 | --- | --- |
