@@ -59,6 +59,7 @@ small { color: var(--dim); font-size: 14px; }
 .pill.green b { background: #8fc98a; }
 .pill.yellow b { background: #e0b866; }
 .pill.blue b { background: var(--core); }
+.pill.red b { background: var(--red); }
 
 /* Equip? marker: the gain, then Yes / No */
 .mark { display: grid; justify-items: start; width: max-content; max-width: 100%; border: 1px solid #c79a55; background: #100d09; }

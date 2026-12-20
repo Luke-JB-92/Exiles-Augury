@@ -20,6 +20,7 @@ export * from "./runes.js";
 export * from "./trail.js";
 export * from "./jewel.js";
 export * from "./modRules.js";
+export * from "./waystone.js";
 export * from "./lootFilter.js";
 export * from "./filterEval.js";
 export * from "./filterPreview.js";

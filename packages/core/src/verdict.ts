@@ -8,9 +8,10 @@ import { slotsForItem } from "./trade.js";
 import { explicitMods } from "./itemText.js";
 import { jewelHits, jewelScore, type JewelTarget } from "./jewel.js";
 import { buildKeywords, hasModRule, modRuleWeight } from "./modRules.js";
+import { mapDangers, mapProfile } from "./waystone.js";
 import type { Mod } from "./types.js";
 
-export type VerdictKind = "Equip" | "Sell" | "Craft base" | "Salvage" | "Disenchant" | "Vendor" | "Keep" | "Equipped";
+export type VerdictKind = "Equip" | "Sell" | "Craft base" | "Salvage" | "Disenchant" | "Vendor" | "Keep" | "Equipped" | "Danger";
 
 /**
  * What to do with an item nobody needs. PoE2 has three vendor actions: the salvage bench turns quality
@@ -1090,6 +1091,14 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
   // Jewels go in passive tree sockets, not gear slots.
   if (/Jewel/i.test(item.itemClass ?? "")) return jewelVerdict(item, ctx, t, totalPrice);
 
+  // Waystones, tablets, logbooks, relics, keys: magic or rare like gear, but no gear slot, so no vendor or shard advice.
+  if (item.itemClass && !slotsForItem(item, ctx.baseClass).length) {
+    if (totalPrice !== undefined && totalPrice >= t.sellMinEx)
+      return { verdict: "Sell", headline: `SELL: ~${formatEx(totalPrice, ctx.prices?.exPerDivine)}`, reasons: [`${item.name ?? item.baseType} is worth about ${formatEx(totalPrice, ctx.prices?.exPerDivine)} (poe.ninja)`], priceEx: totalPrice };
+    if (/^Waystones?$/i.test(item.itemClass)) return waystoneVerdict(item, ctx, t.resCap);
+    return { verdict: "Keep", headline: "KEEP: not gear", reasons: [`${item.itemClass} aren't gear, so there's nothing to compare: use it or sell it`], priceEx: totalPrice };
+  }
+
   const wornIn = Object.keys(ch?.items ?? {}).find((s) => sameItem(item, ch!.items[s]));
   if (wornIn) return { verdict: "Equipped", slot: wornIn, headline: `EQUIPPED: ${wornIn}`, reasons: ["You're wearing this one", ...(totalPrice !== undefined && totalPrice >= t.sellMinEx ? [`Worth about ${formatEx(totalPrice, ctx.prices?.exPerDivine)} (poe.ninja)`] : [])], priceEx: totalPrice };
 
@@ -1278,4 +1287,20 @@ function jewelVerdict(item: Item, ctx: VerdictContext, t: Thresholds, price: num
     headline: d.verdict.toUpperCase(),
     reasons: [hits.length ? "Not better than the jewels you have" : "None of its mods help your build", `Your build wants ${j.base === "Emerald" ? "an" : "a"} ${j.base} with ${j.wants.slice(0, 2).map((w) => w.text).join(" or ")}`, d.note],
   };
+}
+
+/** A waystone: run it, with a warning for each mod that is dangerous for the build (any build: what's unknown is said so). */
+function waystoneVerdict(item: Item, ctx: VerdictContext, cap: number): Verdict {
+  const tier = /Tier (\d+)/.exec(`${item.name ?? ""} ${item.baseType}`)?.[1] ?? item.properties?.["Waystone Tier"];
+  const what = tier ? `Tier ${tier} waystone` : "Waystone";
+  if (item.unidentified) return { verdict: "Keep", headline: "IDENTIFY, THEN DECIDE", reasons: [`${what}: its mods are hidden. Identify it and copy it again to see which ones are dangerous for your build.`] };
+  const b = ctx.character?.mainSkill ? ctx.character : ctx.stageBuild ?? ctx.character;
+  const profile = mapProfile(ctx.character, b ? buildKeywords(b, ctx) : [], ctx.resShift);
+  const dangers = mapDangers(explicitMods(item), profile, cap);
+  const deadly = dangers.filter((d) => d.level === "deadly").length;
+  const lines = dangers.map((d) => `- ${d.mod}: ${d.why}`);
+  const note = `${what}: run it from your Atlas. Spare ones of a high tier sell, so check the trade site before you vendor them.`;
+  if (deadly) return { verdict: "Danger", headline: `DANGER: ${deadly} deadly mod${deadly > 1 ? "s" : ""} for your build`, reasons: [...lines, "Reroll it or run another one", note] };
+  if (dangers.length) return { verdict: "Keep", headline: `KEEP: run it with care (${dangers.length} hard mod${dangers.length > 1 ? "s" : ""})`, reasons: [...lines, note] };
+  return { verdict: "Keep", headline: "KEEP: run it", reasons: [note, b ? "None of its mods is dangerous for your build" : "No build loaded, so its mods weren't checked against one"] };
 }

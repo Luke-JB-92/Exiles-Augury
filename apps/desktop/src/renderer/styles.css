@@ -250,6 +250,7 @@ aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .kind.green { background: #8fc98a; }
 .kind.yellow { background: #e0b866; }
 .kind.blue { background: var(--core); }
+.kind.red { background: var(--red); }
 .verdict-card h3 { line-height: 1.6; }
 .verdict-card .plus { color: var(--okt); }
 .verdict-card .minus { color: var(--red); }

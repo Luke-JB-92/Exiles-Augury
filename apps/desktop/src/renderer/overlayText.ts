@@ -19,7 +19,7 @@ export interface OverlayText {
 
 export const SLOT_NAME: Record<string, string> = { "Weapon 1": "Weapon", "Weapon 2": "Off hand", "Body Armour": "Body", "Flask 1": "Life flask", "Flask 2": "Mana flask" };
 /** Verdict: its word on the pill and card, and its colour. */
-export const KIND: Record<string, [string, string]> = { Equip: ["Equip", "green"], Sell: ["Sell", "yellow"], "Craft base": ["Craft", "blue"], Salvage: ["Salvage", ""], Disenchant: ["Disenchant", ""], Vendor: ["Vendor", ""], Keep: ["Keep", "blue"], Equipped: ["Equipped", "blue"] };
+export const KIND: Record<string, [string, string]> = { Equip: ["Equip", "green"], Sell: ["Sell", "yellow"], "Craft base": ["Craft", "blue"], Salvage: ["Salvage", ""], Disenchant: ["Disenchant", ""], Vendor: ["Vendor", ""], Keep: ["Keep", "blue"], Equipped: ["Equipped", "blue"], Danger: ["Danger", "red"] };
 const HOW = { buy: "Buy it:", craft: "Craft it:", chance: "Per orb:" };
 export const keyLabel = (k: string) => k.replace("CommandOrControl", "Ctrl");
 

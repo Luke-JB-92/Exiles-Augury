@@ -108,7 +108,7 @@ function textKey(text: string): string {
 const thisItem = (slot?: string) => (/^(Gloves|Boots)$/.test(slot ?? "") ? `these ${slot!.toLowerCase()}` : `this ${(slot ?? "item").replace(/ \d$/, "").toLowerCase()}`);
 /** A plan as "Currency ×n: what it does" lines. */
 const planText = (p: CraftPlan) => (p.blocked ? [p.blocked] : p.steps.map((st) => `${st.currency}${st.count > 1 ? ` ×${st.count}` : ""}: ${st.text}`));
-const VERDICT_TONE: Record<string, string> = { Equip: "green", Sell: "yellow", "Craft base": "blue", Salvage: "salvage", Disenchant: "salvage", Vendor: "salvage", Keep: "blue", Equipped: "blue" };
+const VERDICT_TONE: Record<string, string> = { Equip: "green", Sell: "yellow", "Craft base": "blue", Salvage: "salvage", Disenchant: "salvage", Vendor: "salvage", Keep: "blue", Equipped: "blue", Danger: "red" };
 export const KNOWN_LEAGUES = ["Conquerors of Wraeclast", "HC Conquerors of Wraeclast", "Standard", "Hardcore"];
 
 export const DEFAULT_SETTINGS: Settings = {

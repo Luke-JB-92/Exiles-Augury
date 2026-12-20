@@ -566,3 +566,20 @@ Item Level: 47
     expect(judge(amulet("+250 to maximum Life"), "Boneshatter", worn, { stats }).verdict).toBe("Equip");
   });
 });
+
+describe("atlas items", () => {
+  const atlas = (text: string) => itemVerdict(parseItemText(text, { resolveBase: () => undefined }), { character });
+  it("a waystone is never disenchant: it says run it, with its tier, and warns about mods", () => {
+    const magic = atlas("Item Class: Waystones\nRarity: Magic\nProfane Waystone (Tier 1) of Shocking\n--------\nWaystone Tier: 1\n--------\nItem Level: 65\n--------\nMonsters deal 20% of Damage as Extra Lightning\n");
+    expect(["Keep", "Danger"]).toContain(magic.verdict);
+    expect(magic.reasons.join("\n")).toContain("Tier 1 waystone: run it from your Atlas");
+    const rare = atlas("Item Class: Waystones\nRarity: Rare\nGhastly Path\nWaystone (Tier 2)\n--------\nWaystone Tier: 2\nMonster Pack Size: +25% (augmented)\n--------\nItem Level: 66\n--------\n20% increased Rarity of Items found in this Area\n");
+    expect([rare.verdict, rare.headline, rare.reasons[0]]).toEqual(["Keep", "KEEP: run it", "Tier 2 waystone: run it from your Atlas. Spare ones of a high tier sell, so check the trade site before you vendor them."]);
+  });
+  it("tablets and relics are not gear either", () => {
+    for (const [cls, base] of [["Tablet", "Breach Tablet"], ["Relics", "Vase Relic"]]) {
+      const v = atlas(`Item Class: ${cls}\nRarity: Magic\nGlowing ${base} of Haste\n--------\nItem Level: 70\n--------\n10% increased Movement Speed\n`);
+      expect([v.verdict, v.headline]).toEqual(["Keep", "KEEP: not gear"]);
+    }
+  });
+});

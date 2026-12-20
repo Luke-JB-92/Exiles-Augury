@@ -2,6 +2,16 @@
 
 All notable changes. Design decisions behind each one are numbered in [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md).
 
+## Unreleased
+
+### New
+
+- **Waystone warnings for your build.** Copy a waystone and Augury flags the mods that are dangerous for you: extra elemental damage when that resistance isn't capped, extra chaos damage with low chaos resistance, accuracy against evasion, armour break against armour, evasive monsters against attacks, mana-draining ground against spells, and more. A mod that can kill you marks the map **Danger** in red, so you can reroll it or run another one. It works for any build: Chaos Inoculation skips chaos, minion builds skip what only hurts your own hits, and without saved stats it tells you what to check.
+
+### Fixed
+
+- **Waystones are no longer judged like gear.** Copying one said "Disenchant". Now it says to run it, with its tier. Tablets, logbooks, relics and keys say they aren't gear instead of suggesting a vendor action, and anything with a known price above your sell threshold still says sell.
+
 ## 0.19.0 (2026-12-20)
 
 ### New
