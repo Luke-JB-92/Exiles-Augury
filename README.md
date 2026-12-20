@@ -6,7 +6,7 @@
 
 A read-only desktop coach for **Path of Exile 2**. You load the guide you follow, and Augury compares your character with it. It tells you what to do next, which gear slot to fix first, what that costs, and what to do with any item you copy in game.
 
-**[Download for Windows](https://github.com/Luke-JB-92/Exiles-Augury/releases/latest)** · [Website](https://luke-jb-92.github.io/Exiles-Augury/) · [VirusTotal scan of the 0.18.0 installer](https://www.virustotal.com/gui/file/6d4e2d377833e626983099ffe9a800ce12f27ce726fab901088f6bc348e46395)
+**[Download for Windows](https://github.com/Luke-JB-92/Exiles-Augury/releases/latest)** · [Website](https://luke-jb-92.github.io/Exiles-Augury/) · [VirusTotal scan of the 0.19.0 installer](https://www.virustotal.com/gui/file/54e37d40becd4155fe811bfc027d98761db96410542f2624e1edf03903fa2410)
 
 ![Pressing Ctrl+C on items in game: a ring gets Equip because it adds 62% cold resistance, a plain Sapphire Ring gets Craft, a weak ring gets Disenchant](docs/img/demo.gif)
 
@@ -97,7 +97,7 @@ Augury follows [GGG's rules for third-party tools](https://www.pathofexile.com/d
 ## FAQ
 
 **Windows SmartScreen warns about the app.**
-The app isn't code-signed. Click "More info", then "Run anyway". Each release's installer is checked on VirusTotal (link at the top; the SHA-256 is in `SHA256SUMS.txt` on the release). For 0.18.0, all 65 scanners that returned a result find nothing. Rising, which marked 0.17.0 as `Trojan.Kryptik@AI`, timed out this time. The source is all here, and you can build it yourself (see [DEVELOPING.md](DEVELOPING.md)).
+The app isn't code-signed. Click "More info", then "Run anyway". Each release's installer is checked on VirusTotal (link at the top; the SHA-256 is in `SHA256SUMS.txt` on the release). For 0.19.0, 64 of 65 scanners find nothing. Rising reports `Trojan.Kryptik@AI.84`, a label from its AI model, as it did for 0.17.0. The source is all here, and you can build it yourself (see [DEVELOPING.md](DEVELOPING.md)).
 
 **Can I get banned for using it?**
 Augury does only what GGG's tool rules allow: it reads the clipboard once per key press and reads the game's log file. It never touches the game itself. No third-party tool can promise anything on GGG's behalf, though.
