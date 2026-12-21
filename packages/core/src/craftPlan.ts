@@ -141,23 +141,21 @@ function tierInfo(lad: Row[], hit: Row, ilvl: number) {
  * that may belong to the same mod (its Ctrl+Alt+C header, or the whole item): a hybrid row whose other lines are
  * all there wins over a one-line row, so "+10 to maximum Life" next to "7% increased Evasion Rating" is Flea's.
  */
-export function identifyMod(data: CraftData, base: CraftBase, mod: Mod, ilvl: number, siblings: ReadonlySet<string> = new Set()): (CraftSlot & { row?: string }) | undefined {
+export function identifyMod(data: CraftData, base: CraftBase, mod: Mod, ilvl: number, siblings: ReadonlySet<string> = new Set()): (CraftSlot & { row?: string; exact?: boolean }) | undefined {
   const v = mod.values[0];
   const whole = (r: Row) => (r.lines.every((l) => l.template === mod.template || siblings.has(l.template)) ? r.lines.length : 0);
   const cands = rows(data)
     .filter((r) => fits(r, base) && r.lines.some((l) => l.template === mod.template))
     .sort((a, b) => whole(b) - whole(a));
   if (!cands.length) return undefined;
-  const hit =
-    cands.find((r) => !mod.affix || r.affix === mod.affix ? r.lines.some((l) => l.template === mod.template && v !== undefined && l.lo !== undefined && v >= Math.min(l.lo, l.hi!) && v <= Math.max(l.lo, l.hi!)) : false) ??
-    cands.find((r) => !mod.affix || r.affix === mod.affix) ??
-    cands[0];
+  const inRange = cands.find((r) => !mod.affix || r.affix === mod.affix ? r.lines.some((l) => l.template === mod.template && v !== undefined && l.lo !== undefined && v >= Math.min(l.lo, l.hi!) && v <= Math.max(l.lo, l.hi!)) : false);
+  const hit = inRange ?? cands.find((r) => !mod.affix || r.affix === mod.affix) ?? cands[0];
   const lad = ladder(data, base, hit);
   const t = tierInfo(lad, hit, ilvl);
   const l = hit.lines.find((x) => x.template === mod.template);
   const roll = l && v !== undefined && l.lo !== undefined && l.hi !== undefined && l.hi !== l.lo ? Math.max(0, Math.min(1, (v - l.lo) / (l.hi - l.lo))) : undefined;
   // The game's own tier (Ctrl+Alt+C) wins over the value lookup.
-  return { affix: mod.affix ?? hit.affix, state: "have", text: mod.text, name: hit.name, ...t, tier: mod.tier ?? t.tier, roll, row: hit.group };
+  return { affix: mod.affix ?? hit.affix, state: "have", text: mod.text, name: hit.name, ...t, tier: mod.tier ?? t.tier, roll, row: hit.group, exact: !!inRange || mod.tier !== undefined };
 }
 
 /** Best roll of a wanted mod this base can get at its item level. */

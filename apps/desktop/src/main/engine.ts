@@ -1026,6 +1026,8 @@ export class Engine {
       shieldHit,
       dualWield,
       classOf: baseClass,
+      craftData,
+      craftBase,
       modMax: (t) => MOD_MAX[t],
       resShift: this.character ? campaignResShift(this.character, this.log.activeChar && this.logMatchesCharacter(this.activeClass) ? this.log.highestAct : undefined) : 0,
     };
@@ -1044,7 +1046,10 @@ export class Engine {
       }
       // Only a clear upgrade for a slot is offered as "Equip?": not "UPGRADE LATER", and not jewels (no slot).
       const equipSlot = v.verdict === "Equip" && v.slot && v.headline.startsWith("UPGRADE:") ? v.slot : undefined;
-      this.verdicts = [{ ...v, itemName: item.name ?? item.baseType, at: Date.now(), equipSlot }, ...this.verdicts].slice(0, 4);
+      // Items worth selling get a trade search the player opens in the browser (the app never searches itself).
+      const league = this.p.settings.league;
+      const priceUrl = v.verdict === "Sell" || /price-check it/.test(v.headline) ? similarItemUrl(item, { league, slot: v.slot, category: tradeCategory(item.baseType), baseType: resolveBase(item.baseType) ?? item.baseType }, tradeStats) : undefined;
+      this.verdicts = [{ ...v, itemName: item.name ?? item.baseType, at: Date.now(), equipSlot, priceUrl }, ...this.verdicts].slice(0, 4);
       this.lastItemText = text;
       const jewel = /Jewel/i.test(item.itemClass ?? baseClass(item.baseType) ?? "");
       this.craftCopied(item, text, v.slot ?? slotsForItem(item, baseClass(item.baseType))[0] ?? (jewel ? "Jewel" : undefined));

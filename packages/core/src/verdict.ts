@@ -9,6 +9,8 @@ import { explicitMods } from "./itemText.js";
 import { jewelHits, jewelScore, type JewelTarget } from "./jewel.js";
 import { buildKeywords, hasModRule, modRuleWeight } from "./modRules.js";
 import { mapDangers, mapProfile } from "./waystone.js";
+import { valueHint } from "./value.js";
+import type { CraftBase, CraftData } from "./craftPlan.js";
 import type { Mod } from "./types.js";
 
 export type VerdictKind = "Equip" | "Sell" | "Craft base" | "Salvage" | "Disenchant" | "Vendor" | "Keep" | "Equipped" | "Danger";
@@ -46,6 +48,9 @@ export interface Verdict {
 
 export interface VerdictContext {
   character?: Build;
+  /** Mod tiers (PoB data) and the base's tags, for the value hint of items nobody needs. */
+  craftData?: CraftData;
+  craftBase?: (baseType: string) => CraftBase;
   stageBuild?: Build;
   stageLabel?: string;
   prices?: PriceIndex;
@@ -1197,8 +1202,12 @@ export function itemVerdict(item: Item, ctx: VerdictContext): Verdict {
 
   if (fk?.keep && ch) return { verdict: "Keep", slot: fk.slot, headline: `KEEP: ${fk.keep}`, reasons: fk.reasons, priceEx: totalPrice };
 
+  const hint = ctx.craftData && ctx.craftBase && valueHint(item, ctx.craftBase(item.baseType), ctx.craftData);
+  if (hint?.worth) {
+    return { verdict: "Sell", slot: best?.slot, headline: "SELL: price-check it", reasons: [`Worth a price check: ${hint.highlights.slice(0, 3).join(", ") || "several good mods"}`, ...reasons] };
+  }
   const valuable = item.mods.filter((m) => m.kind !== "implicit" && m.kind !== "rune" && modWeight(m) >= 1);
-  if (item.rarity === "Rare" && valuable.length >= 3) {
+  if (!hint && item.rarity === "Rare" && valuable.length >= 3) {
     return { verdict: "Sell", slot: best?.slot, headline: "SELL: price-check it", reasons: [...reasons, `${valuable.length} sought-after mods (life, res, speed, skill levels); may sell on trade`] };
   }
 

@@ -7,6 +7,11 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 ### New
 
 - **Waystone warnings for your build.** Copy a waystone and Augury flags the mods that are dangerous for you: extra elemental damage when that resistance isn't capped, extra chaos damage with low chaos resistance, accuracy against evasion, armour break against armour, evasive monsters against attacks, mana-draining ground against spells, and more. A mod that can kill you marks the map **Danger** in red, so you can reroll it or run another one. It works for any build: Chaos Inoculation skips chaos, minion builds skip what only hurts your own hits, and without saved stats it tells you what to check.
+- **Price check from the overlay.** An item worth selling gets a **Price check** button next to the pill, like the Equip? button. A click opens the trade site in your browser with that item's search. The item card in the app has the same button.
+
+### Improved
+
+- **Smarter "price-check it".** Augury now works out each mod's tier from its value and weighs how much buyers want it: skill levels, movement speed, spirit, physical damage and crit count most, then life, resistances, attack and cast speed, energy shield and flat damage. It names the mods that make an item worth a look, for example "T1 30% increased Movement Speed". Magic items with two top mods count too, since crafters buy them as bases. It's a reason to check, not a price.
 
 ### Fixed
 

@@ -432,3 +432,15 @@ describe("passive tree key", () => {
     expect(o().card).toBe(true);
   });
 });
+
+describe("price check from a verdict", () => {
+  it("an item worth selling carries the trade search the overlay and the app open", () => {
+    const e = new Engine(emptyPersisted(), { save: () => {}, emit: () => {} });
+    e.checkItem("Item Class: Boots\nRarity: Magic\nCavalry Boots of the Penguin\n--------\nEvasion Rating: 200\n--------\nItem Level: 82\n--------\n30% increased Movement Speed\n+44% to Cold Resistance\n");
+    const v = e.view().verdict!;
+    expect(v.headline).toBe("SELL: price-check it");
+    expect(v.priceUrl).toMatch(/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\//);
+    e.checkItem("Item Class: Rings\nRarity: Rare\nGhoul Band\nRuby Ring\n--------\nItem Level: 75\n--------\n+12 to maximum Life\n+11% to Cold Resistance\n");
+    expect(e.view().verdict!.priceUrl).toBeUndefined();
+  });
+});

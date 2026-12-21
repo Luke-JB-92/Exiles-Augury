@@ -704,6 +704,14 @@ function Inventory({ verdicts, picked, pick, goCraft }: { verdicts: V[]; picked:
                 </li>
               ))}
             </ul>
+            {v.priceUrl && (
+              <p className="note">
+                <button className="btn" onClick={() => send({ type: "open:url", url: v.priceUrl! })}>
+                  Price check
+                </button>{" "}
+                Opens this item's search on the trade site in your browser.
+              </p>
+            )}
             {!!v.craft?.length && (
               <p className="note">
                 Craft next: {v.craft[0]}{" "}

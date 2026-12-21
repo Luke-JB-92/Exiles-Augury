@@ -193,9 +193,24 @@ function Pill() {
   );
 }
 
-/** Equip? marker: next to a copied upgrade, the gain and Yes / No to save it as equipped. */
+/** Equip? marker: next to a copied upgrade, the gain and Yes / No to save it as equipped. For an item worth selling: Price check. */
 function Mark() {
   const v = useView()?.verdict;
+  if (!v?.equipSlot && v?.priceUrl) {
+    const url = v.priceUrl;
+    return (
+      <div className="mark">
+        <p>{v.reasons[0]?.replace(/^[+-]\s*/, "")}</p>
+        <div>
+          <span>Sell?</span>
+          <button className="yes" onClick={() => void send({ type: "open:url", url }).then(() => send({ type: "mark:close" }))}>
+            Price check
+          </button>
+          <button onClick={() => void send({ type: "mark:close" })}>No</button>
+        </div>
+      </div>
+    );
+  }
   if (!v?.equipSlot) return null;
   const gain = v.reasons.find((r) => r.startsWith("+"))?.replace(/^\+\s*/, "");
   return (

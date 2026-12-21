@@ -1020,7 +1020,7 @@ app.whenReady().then(() => {
       if (at !== pillAt) {
         pillAt = at;
         if (at && s.settings.overlay.enabled && !SCREENSHOT) showPill();
-        if (at && s.verdict?.equipSlot && copyAt && s.settings.overlay.enabled && !SCREENSHOT) showMark(copyAt);
+        if (at && (s.verdict?.equipSlot || s.verdict?.priceUrl) && copyAt && s.settings.overlay.enabled && !SCREENSHOT) showMark(copyAt);
         else mark?.hide();
       }
       syncFrames(s);

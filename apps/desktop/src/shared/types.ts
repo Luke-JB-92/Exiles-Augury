@@ -97,10 +97,10 @@ export interface ViewState {
   frames: { shown: boolean; calibrating: 0 | 1 | 2; grid?: { x0: number; y0: number; x1: number; y1: number }; items: { col: number; row: number; w: number; h: number; tone: string; label: string; key?: string }[]; unchecked: { col: number; row: number }[] };
   /** Path of Building saved builds (file names) and the followed file's status. */
   pob: { folder?: string; builds: string[]; lastRead?: number; error?: string; warning?: string };
-  /** equipSlot: an upgrade the overlay may offer to save as equipped (Equip? Yes / No). */
-  verdict?: Verdict & { itemName: string; at: number; equipSlot?: string };
+  /** equipSlot: an upgrade the overlay may offer to save as equipped (Equip? Yes / No). priceUrl: trade search for an item worth selling. */
+  verdict?: Verdict & { itemName: string; at: number; equipSlot?: string; priceUrl?: string };
   /** Last copied items' verdicts, newest first (max 4). */
-  recentVerdicts: (Verdict & { itemName: string; at: number })[];
+  recentVerdicts: (Verdict & { itemName: string; at: number; priceUrl?: string })[];
   hint?: string;
   /** The hint is the town reminder: offer to bring Path of Building to the front. */
   hintPob?: boolean;
