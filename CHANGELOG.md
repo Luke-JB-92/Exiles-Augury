@@ -12,9 +12,11 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 ### Improved
 
 - **Smarter "price-check it".** Augury now works out each mod's tier from its value and weighs how much buyers want it: skill levels, movement speed, spirit, physical damage and crit count most, then life, resistances, attack and cast speed, energy shield and flat damage. It names the mods that make an item worth a look, for example "T1 30% increased Movement Speed". Magic items with two top mods count too, since crafters buy them as bases. It's a reason to check, not a price.
+- **Vendor search only lights up better boots.** Movement speed now counts only rolls above what your boots have, so 10% boots stay dark when you wear 25%.
 
 ### Fixed
 
+- **Vendor search lit up items without the stat.** The game searches every line of an item, including "Rarity: Rare", the item class and lines like "Energy Shield: 45". So a search for rarity lit up the whole vendor, and energy shield, evasion, armour, spirit or added physical damage lit up every item of that kind. The search now only matches the item's mods. It also catches two-element resistances ("Fire and Cold Resistances") and "all Elemental Resistances".
 - **Waystones are no longer judged like gear.** Copying one said "Disenchant". Now it says to run it, with its tier. Tablets, logbooks, relics and keys say they aren't gear instead of suggesting a vendor action, and anything with a known price above your sell threshold still says sell.
 
 ## 0.19.0 (2026-12-20)

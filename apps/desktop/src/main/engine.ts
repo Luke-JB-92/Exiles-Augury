@@ -11,6 +11,7 @@ import {
   describeBuild,
   gearDoll,
   vendorSearch,
+  modContributions,
   craftKind,
   craftSteps,
   craftPlan,
@@ -724,7 +725,8 @@ export class Engine {
       const r = rank(ctx);
       ranking = { activities: r.activities, gear: r.gear };
       doll = gearDoll(ctx, r.gaps, r.gear);
-      vendor = vendorSearch(doll, undefined, !hasPassive(this.character, "Chaos Inoculation"));
+      const boots = ctx.character.items["Boots"]?.mods.reduce((n, m) => n + (modContributions(m).movementSpeed ?? 0), 0) ?? 0;
+      vendor = vendorSearch(doll, undefined, !hasPassive(this.character, "Chaos Inoculation"), boots);
       core = coreBuild(ctx);
       for (const d of doll) {
         const mine = ctx.character.items[d.slot];
