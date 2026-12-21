@@ -11,7 +11,7 @@ All notable changes. Design decisions behind each one are numbered in [docs/BUIL
 
 ### Improved
 
-- **Smarter "price-check it".** Augury now works out each mod's tier from its value and weighs how much buyers want it: skill levels, movement speed, spirit, physical damage and crit count most, then life, resistances, attack and cast speed, energy shield and flat damage. It names the mods that make an item worth a look, for example "T1 30% increased Movement Speed". Magic items with two top mods count too, since crafters buy them as bases. It's a reason to check, not a price.
+- **Smarter "price-check it".** Augury now works out each mod's tier from its value and weighs how much buyers want it: skill levels, movement speed, spirit, physical damage and crit count most, then life, resistances, attack and cast speed, energy shield and flat damage. It names the mods that make an item worth a look, for example "T1 30% increased Movement Speed". Magic items with two top mods count too, since crafters buy them as bases. It's a reason to check, not a price. Mods that rarely roll, like chaos resistance, % maximum life on amulets and all attributes on rings, count a bit more.
 - **Vendor search only lights up better boots.** Movement speed now counts only rolls above what your boots have, so 10% boots stay dark when you wear 25%.
 
 ### Fixed

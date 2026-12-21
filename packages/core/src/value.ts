@@ -7,10 +7,13 @@ import { explicitMods } from "./itemText.js";
  * guides (checked 21 Dec 2026): damage sells first (weapons, rings, amulets), then resistances on the other slots;
  * crafters pay for movement speed, spirit, skill levels, energy shield and crit, attack speed and flat damage.
  * 3 = chase, 2 = sells well, 1 = filler that adds to a good item. Groups not listed count 0.5.
+ * Half steps for mods that roll rarely (poe2db spawn weights, checked 22 Dec 2026): chaos resistance rolls about
+ * 2% of suffixes against 8 to 12% for one element, all attributes on rings about 2%, % maximum life on amulets about 1%.
  */
-const DEMAND: [RegExp, number][] = [
-  // Niche first: buffs for allies, trap and mark levels, caster weapons' own common damage lines.
+export const DEMAND: [RegExp, number][] = [
+  // Niche first: buffs for allies, minions' own stats (but minion damage), trap and mark levels, caster weapons' own common damage lines.
   [/^AlliesInPresence/, 1],
+  [/^Minion(?!Damage$)/, 1],
   [/Trap|^MarkSkillGemLevels$/, 2],
   [/MoreSpellDamage|^SpellCriticalStrike/, 2],
   [/SkillGemLevel/, 3],
@@ -19,18 +22,19 @@ const DEMAND: [RegExp, number][] = [
   [/^LocalPhysicalDamagePercent$|^LocalIncreasedPhysicalDamagePercentAndAccuracyRating$/, 3],
   [/^DamageGainedAs/, 2],
   [/CriticalStrikeMultiplier$/, 3],
-  [/MoreSpellDamage/, 3],
-  [/^(IncreasedLife|MaximumLifeIncreasePercent|AllResistances)$/, 2],
-  [/^(Fire|Cold|Lightning|Chaos)Resistance$|^(Fire|Cold|Lightning)And(Chaos)DamageResistance$/, 2],
+  [/^MaximumLifeIncreasePercent$/, 3],
+  [/^(ChaosResistance|AllAttributes)$/, 2.5],
+  [/^(IncreasedLife|AllResistances)$/, 2],
+  [/^(Fire|Cold|Lightning)Resistance$|^(Fire|Cold|Lightning)AndChaosDamageResistance$/, 2],
   [/^Local(Physical|Fire|Cold|Lightning)Damage$|^(Physical|Fire|Cold|Lightning)Damage$/, 2],
   [/AttackSpeed$|^IncreasedCastSpeed$/, 2],
   [/CriticalStrikeChance$/, 2],
   [/^SpellDamage$|^(Fire|Cold|Lightning|Physical)DamagePercentage$|^IncreasedChaosDamage$|^ElementalDamagePercent$|^IncreasedWeaponElementalDamagePercent$/, 2],
   [/EnergyShield/, 2],
-  [/^(ItemFoundRarityIncrease|ItemFoundRarityIncreasePrefix|AllAttributes|MinionDamage)$/, 2],
+  [/^(ItemFoundRarityIncrease|ItemFoundRarityIncreasePrefix|MinionDamage)$/, 2],
   [/^Local(Increased)?(Armour|Evasion|PhysicalDamageReduction)|^(Strength|Dexterity|Intelligence|IncreasedMana|IncreasedAccuracy|LocalAccuracyRating|LifeLeech|LifeRegeneration|ProjectileDamage|MinionLife)/, 1],
 ];
-const demand = (group: string | undefined) => DEMAND.find(([re]) => re.test(group ?? ""))?.[1] ?? 0.5;
+export const demand = (group: string | undefined) => DEMAND.find(([re]) => re.test(group ?? ""))?.[1] ?? 0.5;
 /** Mods have 6 to 9 tiers: T3 is above average, T5 average. */
 const TIER_FACTOR = [0, 1, 0.8, 0.6, 0.4, 0.25];
 // Short ladders (rarity has few tiers) make T3 a low roll: the tier's place in its own ladder counts too.

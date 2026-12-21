@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseItemText, valueHint, itemVerdict } from "../src/index.js";
+import { parseItemText, valueHint, itemVerdict, DEMAND, demand } from "../src/index.js";
 import { craftData, craftBase, resolveBase } from "../../data/src/index.js";
 
 const item = (text: string) => parseItemText(text, { resolveBase: (n) => resolveBase(n) });
@@ -25,5 +25,13 @@ describe("value hint", () => {
     const v = itemVerdict(i, { craftData, craftBase });
     expect([v.verdict, v.headline]).toEqual(["Sell", "SELL: price-check it"]);
     expect(v.reasons[0]).toMatch(/^Worth a price check: T\d 30% increased Movement Speed, T\d \+44% to Cold Resistance$/);
+  });
+  it("every demand pattern matches a real mod group, and rare rolls rank above common ones", () => {
+    const groups = [...new Set(craftData.mods.map((r) => r[3]))];
+    for (const [re] of DEMAND) expect(groups.some((g) => re.test(g)), String(re)).toBe(true);
+    expect(demand("ChaosResistance")).toBeGreaterThan(demand("FireResistance"));
+    expect(demand("MaximumLifeIncreasePercent")).toBeGreaterThan(demand("IncreasedLife"));
+    expect(demand("MinionCriticalStrikeMultiplier")).toBeLessThan(demand("CriticalStrikeMultiplier"));
+    expect(demand("MinionDamage")).toBe(2);
   });
 });
